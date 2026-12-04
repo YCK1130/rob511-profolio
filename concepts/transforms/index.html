@@ -45,9 +45,9 @@
       <h2>A joint is two transforms</h2>
       <p>Every joint has a fixed part and a moving part. The fixed origin says where the joint sits on its parent link. The motion depends on the joint value <math><mi>q</mi></math>:</p>
       <ul>
-        <li><strong>Revolute:</strong> rotate by <math><mi>q</mi></math> about the axis, within limits. <strong>Continuous</strong> is the same with no limits.</li>
-        <li><strong>Prismatic:</strong> slide by <math><mi>q</mi></math> along the axis.</li>
-        <li><strong>Fixed:</strong> no motion at all.</li>
+        <li>A revolute joint rotates by <math><mi>q</mi></math> about its axis, within limits. A continuous joint is the same without limits.</li>
+        <li>A prismatic joint slides by <math><mi>q</mi></math> along the axis.</li>
+        <li>A fixed joint does not move.</li>
       </ul>
       <math display="block"><msub><mi>T</mi><mtext>child</mtext></msub><mo>=</mo><msub><mi>T</mi><mtext>parent</mtext></msub><mspace width="0.2em" /><msub><mi>T</mi><mtext>origin</mtext></msub><mspace width="0.2em" /><msub><mi>T</mi><mtext>motion</mtext></msub><mo>(</mo><mi>q</mi><mo>)</mo></math>
 

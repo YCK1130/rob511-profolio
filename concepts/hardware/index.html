@@ -27,27 +27,22 @@
   <main>
     <p class="where"><span class="kind">Concept 10 of 10</span><a href="../../#part-5">Part 5: Real robots</a></p>
     <h1>From simulation to hardware</h1>
-    <p class="lead">A real robot breaks the promises a simulator makes. Commands arrive late, the robot does not end up exactly where it was told, and a bad command can damage something. The software has to change what state it trusts and how it sends commands.</p>
+    <p class="lead">On a real robot, commands arrive late, the robot does not end up exactly where it was told, and a bad command can break something. This page covers what has to change in the software because of that.</p>
 
     <div class="prose">
-      <h2>Trust what was measured, not what was commanded</h2>
+      <h2>Use the measured state</h2>
       <p>In a simulator, the commanded pose and the actual pose are the same number. On hardware they drift apart: the arm lags behind its goal, sags under load, or stops against something. So the robot's own reported state must become the single source of truth. Displays, planners and controllers all read the measured state, and nothing in the software keeps its own idea of where the robot "should" be.</p>
 
       <h2>Close the loop over the network</h2>
       <p>Sending a whole path at once and hoping is open-loop control. If the robot slips, nothing notices. A safer pattern sends one waypoint at a time, watches the measured pose, and only sends the next waypoint once the robot has actually arrived within a tolerance. A waypoint that is never reached within a time limit ends the mission instead of letting the robot wander.</p>
 
       <h2>Keep every command inside safe limits</h2>
-      <ul>
-        <li><strong>Clamp to joint limits</strong> before anything is sent, even if the request came from a trusted planner.</li>
-        <li><strong>Limit the command rate</strong>, so a fast user interface cannot flood the robot's driver.</li>
-        <li><strong>Send nothing until the robot reports its state.</strong> The first command should start from where the robot really is, not from a default pose the software made up.</li>
-        <li><strong>Make dangerous actions deliberate.</strong> Turning motor torque off lets an arm fall, so it should take a confirmation.</li>
-      </ul>
+      <p>Every command is clamped to the joint limits before it goes out, even when it comes from a planner you trust. Commands are rate-limited, so a fast slider in the browser cannot flood the robot's driver. Nothing is sent until the robot has reported its state, so the first command starts from where the robot really is instead of a default pose. Turning off motor torque lets an arm fall, so that button needs a second press to confirm.</p>
 
       <h2>Leave room around obstacles</h2>
       <p>A planner that treats the robot as a point will happily route it along the edge of a wall. Growing every obstacle by the robot's radius plus a margin brings back the idea of <a href="../../concepts/configuration-space/">configuration space</a>: in the grown map, a round robot really is a point, and any path the planner finds keeps its body clear.</p>
 
-      <h2>Stopping is a design problem</h2>
+      <h2>Stopping</h2>
       <p>On a real robot, several layers may be issuing commands at once: a mission sequencer, a path controller, a velocity loop. Sending a single zero-velocity command stops only the layer it reaches, and the next layer up keeps sending its own commands. A real stop has to end the mission, clear what the controller is following, and only then command zero velocity, more than once.</p>
 
       <h2>Test without the robot</h2>

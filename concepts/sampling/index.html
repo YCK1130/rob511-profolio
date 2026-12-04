@@ -35,7 +35,7 @@
 
       <h2>Rapidly-exploring random trees</h2>
       <p>An RRT grows a tree from the start. Each iteration picks a random configuration, finds the tree vertex nearest to it, and takes one step of fixed length from that vertex toward it. If the step is collision-free, its end becomes a new vertex.</p>
-      <p>Random samples land most often in the largest unexplored regions, so the tree is pulled outward into open space. Wherever it is, the tree keeps reaching toward the places it has not been. That bias is what makes it "rapidly exploring".</p>
+      <p>Random samples land most often in the largest unexplored regions, so the tree is pulled outward into open space. Wherever it is, the tree keeps reaching toward the places it has not been. This is where the name "rapidly exploring" comes from.</p>
 
       <h2>RRT-Connect: two trees that meet</h2>
       <p>RRT-Connect grows one tree from the start and one from the goal. One tree takes a single step toward a random sample. If that works, the other tree tries to reach the new vertex with as many steps as it can, stopping only at an obstacle. Then the trees swap roles.</p>
@@ -48,14 +48,10 @@
   swap T_a and T_b
 report failure</code></pre>
     <div class="prose">
-      <p>The greedy connect step is what makes it fast. In open space the trees meet in a few iterations, and a narrow gap only needs to be found from one side for the other tree to rush through it.</p>
+      <p>Most of the speed comes from the greedy connect step. In open space the trees meet in a few iterations, and a narrow gap only needs to be found from one side for the other tree to rush through it.</p>
 
-      <h2>What it promises</h2>
-      <ul>
-        <li><strong>Probabilistically complete.</strong> If a path exists, the chance of finding it goes to one as the iterations grow.</li>
-        <li><strong>Cannot prove there is no path.</strong> A planner has to stop somewhere, so it runs within an iteration budget and then reports failure honestly.</li>
-        <li><strong>Not optimal.</strong> The path follows random steps, so it zigzags. Shortcutting can straighten it afterward when that matters.</li>
-      </ul>
+      <h2>What it guarantees</h2>
+      <p>If a path exists, the chance that RRT-Connect finds it approaches one as it runs longer. It can never prove that no path exists, though, so the planner stops after a fixed number of iterations and reports a failure. The path is not the shortest either. It follows random steps and zigzags, and it can be shortened afterward when that matters.</p>
 
       <h2>From a tree path to a trajectory</h2>
       <p>The tree's path is a list of vertices one step apart, which is too coarse for a robot controller to follow. Filling in poses between them, so that no joint moves more than a small amount between neighbouring points, turns it into a trajectory. Each new point lies on a move the planner already checked at a fine spacing, so filling in needs no new search.</p>

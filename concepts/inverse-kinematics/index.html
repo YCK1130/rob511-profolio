@@ -57,7 +57,7 @@
     <div class="prose">
       <h2>Singularities</h2>
       <p>When the arm is stretched out straight, no combination of joint motions can move the gripper further along the arm. <math><mi>J</mi></math> loses rank, and one eigenvalue of <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup></math> goes to zero. The pseudoinverse divides by that eigenvalue, so a tiny error in that direction becomes a huge joint step.</p>
-      <p>Damping adds <math><msup><mi>λ</mi><mn>2</mn></msup></math> to every eigenvalue. Far from a singularity this barely changes the step. Near one, it caps the step at a sensible size. The price is a little speed and accuracy close to the target, and choosing <math><mi>λ</mi></math> is that trade-off.</p>
+      <p>Damping adds <math><msup><mi>λ</mi><mn>2</mn></msup></math> to every eigenvalue. Far from a singularity this barely changes the step. Near one, it caps the step at a sensible size. In exchange, it converges a little more slowly near the target. A larger <math><mi>λ</mi></math> is steadier but slower.</p>
 
       <h2>Orientation as well as position</h2>
       <p>For a full pose target, the gripper must also turn to the right orientation. The rotation still needed is <math><msub><mi>R</mi><mtext>target</mtext></msub><msubsup><mi>R</mi><mtext>end</mtext><mi>T</mi></msubsup></math>. Written as a rotation vector, an axis scaled by an angle, it has three elements that line up with the angular rows of <math><mi>J</mi></math>. Together with the position error it forms the six-element <math><mi>e</mi></math>.</p>

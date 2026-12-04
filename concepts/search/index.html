@@ -90,10 +90,10 @@ while open is not empty:
     <div class="prose">
       <p>On a four-connected grid with unit moves, the natural estimate is the Manhattan distance:</p>
       <math display="block"><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mo>|</mo><msub><mi>x</mi><mi>n</mi></msub><mo>−</mo><msub><mi>x</mi><mtext>goal</mtext></msub><mo>|</mo><mo>+</mo><mo>|</mo><msub><mi>y</mi><mi>n</mi></msub><mo>−</mo><msub><mi>y</mi><mtext>goal</mtext></msub><mo>|</mo></math>
-      <p>Two properties make it safe to use:</p>
+      <p>It has two properties that matter here:</p>
       <ul>
-        <li><strong>Admissible:</strong> it never overestimates, because no path can be shorter than the moves needed with no walls at all. So the first time the goal leaves the open set, its path is the shortest.</li>
-        <li><strong>Consistent:</strong> one move changes it by at most one, <math><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>≤</mo><mn>1</mn><mo>+</mo><mi>h</mi><mo>(</mo><mi>m</mi><mo>)</mo></math>. So a cell's cost is final once it is closed, and no cell is ever expanded twice.</li>
+        <li>It is admissible: it never overestimates, because no path can be shorter than the moves needed with no walls at all. So the first time the goal leaves the open set, its path is the shortest.</li>
+        <li>It is consistent: one move changes it by at most one, <math><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>≤</mo><mn>1</mn><mo>+</mo><mi>h</mi><mo>(</mo><mi>m</mi><mo>)</mo></math>. So a cell's cost is final once it is closed, and no cell is ever expanded twice.</li>
       </ul>
       <p>Setting <math><mi>h</mi><mo>=</mo><mn>0</mn></math> turns A* back into Dijkstra. An estimate that overestimates can search less, but it gives up the guarantee of a shortest path.</p>
 

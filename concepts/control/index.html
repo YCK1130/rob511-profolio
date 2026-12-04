@@ -64,13 +64,13 @@
     </figure>
 
     <div class="prose">
-      <h2>Three terms, three jobs</h2>
+      <h2>What each term does</h2>
       <p>For each joint, a PID controller sets the torque from the error <math><mi>e</mi><mo>=</mo><msup><mi>q</mi><mo>*</mo></msup><mo>−</mo><mi>q</mi></math>:</p>
       <math display="block"><mi>τ</mi><mo>=</mo><msub><mi>K</mi><mi>p</mi></msub><mi>e</mi><mo>+</mo><msub><mi>K</mi><mi>i</mi></msub><mo>∫</mo><mi>e</mi><mspace width="0.17em" /><mi>d</mi><mi>t</mi><mo>+</mo><msub><mi>K</mi><mi>d</mi></msub><mover><mi>e</mi><mo>˙</mo></mover></math>
       <ul>
-        <li><strong>Proportional</strong> pulls toward the target like a spring. On its own, a frictionless arm would oscillate around the target forever.</li>
-        <li><strong>Derivative</strong> resists motion like a damper, so the oscillation dies out. Computing it as the commanded velocity minus the measured velocity, <math><msup><mover><mi>q</mi><mo>˙</mo></mover><mo>*</mo></msup><mo>−</mo><mover><mi>q</mi><mo>˙</mo></mover></math>, avoids a huge spike when the target jumps.</li>
-        <li><strong>Integral</strong> remembers error that has lasted, and keeps pushing until it is gone.</li>
+        <li>The proportional term pulls toward the target like a spring. On its own, a frictionless arm would oscillate around the target forever.</li>
+        <li>The derivative term resists motion like a damper, so the oscillation dies out. Computing it as the commanded velocity minus the measured velocity, <math><msup><mover><mi>q</mi><mo>˙</mo></mover><mo>*</mo></msup><mo>−</mo><mover><mi>q</mi><mo>˙</mo></mover></math>, avoids a huge spike when the target jumps.</li>
+        <li>The integral term adds up error over time, and keeps pushing until the error is gone.</li>
       </ul>
 
       <h2>Why gravity needs the integral term</h2>
