@@ -13,29 +13,31 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../#part-1">Messages and search</a></li>
-        <li><a href="../#part-2">Dynamics and control</a></li>
-        <li><a href="../#part-3">Kinematics</a></li>
-        <li><a href="../#part-4" aria-current="true">Motion planning</a></li>
-        <li><a href="../#part-5">Real robots</a></li>
+        <li><a href="../project0/">Message broker</a></li>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/" aria-current="page">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind project">Project 5</span><a href="../#part-4">Part 4: Motion planning</a></p>
+    <p class="where"><span class="kind project">Project 5</span></p>
     <h1>Motion planning with RRT-Connect</h1>
     <p class="lead">Two random trees grow toward each other, one from the start and one from the goal, and when they meet there's a path that avoids every obstacle. I wrote the planner once and used it both for a point in a plane and for a whole arm.</p>
 
     <aside class="builds-on">
-      <h2>Ideas tested here</h2>
+      <h2>Knowledge used here</h2>
       <ul>
-        <li><a href="../concepts/sampling/">Sampling-based planning</a>: RRT-Connect with an iteration budget and a densified trajectory</li>
-        <li><a href="../concepts/configuration-space/">Configuration space</a>: planning over joint angles, with grown bounding boxes and motion checks</li>
-        <li><a href="../concepts/transforms/">Rigid transforms</a>: forward kinematics places every link for every collision test</li>
+        <li><a href="sampling/">Sampling-based planning</a>: RRT-Connect with an iteration budget and a densified trajectory</li>
+        <li><a href="configuration-space/">Configuration space</a>: planning over joint angles, with grown bounding boxes and motion checks</li>
+        <li><a href="../project3/transforms/">Rigid transforms</a>: forward kinematics places every link for every collision test</li>
       </ul>
     </aside>
 
@@ -104,9 +106,9 @@
       <p>There are seventeen black-box tests, from open worlds to a goal sealed inside a ring of obstacles, plus arm and mobile-base plans and messages over 64 KiB. The tests have their own collision checker, written separately, which re-checks every point the planner returns. My two implementations returned bit-identical paths for the same seed on every problem I compared.</p>
     </div>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../concepts/sampling/"><span class="k">Previous</span><span class="v">Sampling-based planning</span></a>
-      <a class="next" href="../concepts/hardware/"><span class="k">Next</span><span class="v">From simulation to hardware</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../project4/inverse-kinematics/"><span class="k">Previous</span><span class="v">Inverse kinematics</span></a>
+      <a class="next" href="configuration-space/"><span class="k">Next</span><span class="v">Configuration space</span></a>
     </nav>
   </main>
 

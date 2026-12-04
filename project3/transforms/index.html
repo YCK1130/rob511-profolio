@@ -12,20 +12,22 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2">Dynamics and control</a></li>
-        <li><a href="../../#part-3" aria-current="true">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/">Pendularm</a></li>
+        <li><a href="../../project3/" aria-current="true">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 6 of 10</span><a href="../../#part-3">Part 3: Kinematics</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 3: Forward kinematics</a></p>
     <h1>Rigid transforms and kinematic trees</h1>
     <p class="lead">Forward kinematics answers one question: given every joint value, where is every link? I get the answer by multiplying a chain of rigid transforms, starting at the base of the robot and working outward.</p>
 
@@ -103,13 +105,13 @@
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project3/">Project 3</a>, I wrote a runtime that parses a 34-link, 18-joint URDF and publishes the world pose of every link. A separate viewer draws those poses without doing any kinematics of its own. <a href="../../project4/">Project 4</a> and <a href="../../project5/">Project 5</a> reuse the same forward kinematics.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 3</a>, I wrote a runtime that parses a 34-link, 18-joint URDF and publishes the world pose of every link. A separate viewer draws those poses without doing any kinematics of its own. <a href="../../project4/">Project 4</a> and <a href="../../project5/">Project 5</a> reuse the same forward kinematics.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../project2/"><span class="k">Previous</span><span class="v">Project 2: Pendularm</span></a>
-      <a class="next" href="../../project3/"><span class="k">Next</span><span class="v">Project 3: Forward kinematics</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../"><span class="k">Previous</span><span class="v">Project 3: Forward kinematics</span></a>
+      <a class="next" href="../../project4/"><span class="k">Next</span><span class="v">Project 4: Jacobian IK solver</span></a>
     </nav>
   </main>
 

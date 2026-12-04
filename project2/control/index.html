@@ -12,20 +12,22 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2" aria-current="true">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/" aria-current="true">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 5 of 10</span><a href="../../#part-2">Part 2: Dynamics and control</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 2: Pendularm</a></p>
     <h1>Feedback control</h1>
     <p class="lead">A motor applies torque, but it has no idea where the arm is. A feedback controller closes the loop. It measures the joint, compares that with the target, and sets the torque from the difference.</p>
 
@@ -76,7 +78,7 @@
       <h2>Why gravity needs the integral term</h2>
       <p>To hold a pose, the controller has to supply the gravity torque <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>. With only P and D, the arm settles where it isn't moving. The derivative term is zero there, so the spring alone has to carry the load:</p>
       <math display="block"><msub><mi>K</mi><mi>p</mi></msub><msub><mi>e</mi><mtext>ss</mtext></msub><mo>=</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo><mspace width="1em" /><mo>⟹</mo><mspace width="1em" /><msub><mi>e</mi><mtext>ss</mtext></msub><mo>=</mo><mfrac><mrow><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></mrow><msub><mi>K</mi><mi>p</mi></msub></mfrac></math>
-      <p>The arm sags short of the target, and only a very stiff spring makes the gap small. The integral term keeps growing as long as any error remains. So it only settles once it supplies <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by itself, and that leaves zero error.</p>
+      <p>The arm sags short of the target, and only a very stiff spring makes the gap small. The integral term keeps growing as long as any error remains. So the arm only settles once the integral term supplies <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by itself, which leaves zero error.</p>
 
       <h2>Windup</h2>
       <p>The integral has a weakness. If the arm can't move, because the motor is at its torque limit or something is holding the arm back, the integral keeps growing. When the arm is released, all that stored effort comes out as a large overshoot. There are three common guards against it:</p>
@@ -89,13 +91,13 @@
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project2/">Project 2</a>, I run the same arm twice with the same gains, once without the integral term and once with it. With PD only, joint 1 stops at 0.986 rad instead of 1.2 rad. With PID it settles at 1.200 rad.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 2</a>, I run the same arm twice with the same gains, once without the integral term and once with it. With PD only, joint 1 stops at 0.986 rad instead of 1.2 rad. With PID it settles at 1.200 rad.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../concepts/integration/"><span class="k">Previous</span><span class="v">Numerical integration</span></a>
-      <a class="next" href="../../project2/"><span class="k">Next</span><span class="v">Project 2: Pendularm</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../integration/"><span class="k">Previous</span><span class="v">Numerical integration</span></a>
+      <a class="next" href="../../project3/"><span class="k">Next</span><span class="v">Project 3: Forward kinematics</span></a>
     </nav>
   </main>
 

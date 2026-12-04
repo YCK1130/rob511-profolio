@@ -12,20 +12,22 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2" aria-current="true">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/" aria-current="true">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 4 of 10</span><a href="../../#part-2">Part 2: Dynamics and control</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 2: Pendularm</a></p>
     <h1>Numerical integration</h1>
     <p class="lead">The equations of motion give me an acceleration. My simulator has to turn that into positions over time, one small step at a time. The method I pick decides how fast the errors pile up.</p>
 
@@ -75,17 +77,17 @@
     <div class="prose">
       <h2>Stability</h2>
       <p>RK4 costs four force evaluations per step, but its error shrinks so much faster that it wins at equal cost. Every explicit method has a largest stable step, and stiff dynamics make that step smaller. A controller with high gains acts like a very stiff spring. So a step that's fine for a free swing can blow up once the controller turns on.</p>
-      <p>I think a simulator should let that instability happen in plain view instead of hiding it. It should also recover cleanly when you reset it.</p>
+      <p>I think a simulator should let that instability happen in plain view instead of hiding it. It should also recover cleanly after a reset.</p>
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project2/">Project 2</a>, I run all four methods on a test problem with a known answer, using a deliberately large step of 0.4 s. RK4 stays around 10<sup>−4</sup> from the exact solution. Euler drifts past 1.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 2</a>, I run all four methods on a test problem with a known answer, using a deliberately large step of 0.4 s. RK4 stays around 10<sup>−4</sup> from the exact solution. Euler drifts past 1.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../concepts/dynamics/"><span class="k">Previous</span><span class="v">Equations of motion</span></a>
-      <a class="next" href="../../concepts/control/"><span class="k">Next</span><span class="v">Feedback control</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../dynamics/"><span class="k">Previous</span><span class="v">Equations of motion</span></a>
+      <a class="next" href="../control/"><span class="k">Next</span><span class="v">Feedback control</span></a>
     </nav>
   </main>
 

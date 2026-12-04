@@ -12,20 +12,22 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5" aria-current="true">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/">Motion planning</a></li>
+        <li><a href="../../project6/" aria-current="true">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 10 of 10</span><a href="../../#part-5">Part 5: Real robots</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 6: Real robots</a></p>
     <h1>From simulation to hardware</h1>
     <p class="lead">On a real robot, commands arrive late, the robot doesn't end up exactly where I told it to, and a bad command can break something. This page covers what I had to change in the software because of that.</p>
 
@@ -40,7 +42,7 @@
       <p>I clamp every command to the joint limits before it goes out, even when it comes from a planner I trust. Commands are rate-limited, so a fast slider in the browser can't flood the robot's driver. I send nothing until the robot has reported its state, so the first command starts from where the robot really is instead of a default pose. Turning off motor torque lets an arm fall, so that button needs a second press to confirm.</p>
 
       <h2>Leave room around obstacles</h2>
-      <p>A planner that treats the robot as a point will happily route it along the edge of a wall. So I grow every obstacle by the robot's radius plus a margin. That brings back the idea of <a href="../../concepts/configuration-space/">configuration space</a>. In the grown map, a round robot really is a point, and any path the planner finds keeps its body clear.</p>
+      <p>A planner that treats the robot as a point will happily route it along the edge of a wall. So I grow every obstacle by the robot's radius plus a margin. This is the same idea as <a href="../../project5/configuration-space/">configuration space</a>. In the grown map, a round robot really is a point, and any path the planner finds keeps its body clear.</p>
 
       <h2>Stopping</h2>
       <p>On a real robot, several layers may be issuing commands at once: a mission sequencer, a path controller, a velocity loop. A single zero-velocity command only stops the layer it reaches, and the next layer up keeps sending its own commands. So a real stop has to end the mission and clear what the controller is following. Only then do I command zero velocity, and I do it more than once.</p>
@@ -50,13 +52,12 @@
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project6/">Project 6</a>, the runtime from the earlier projects drives a real MBot Omni across its own SLAM map. It also makes a real RX200 arm follow the page. Both use each of these ideas.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 6</a>, the runtime from the earlier projects drives a real MBot Omni across its own SLAM map. It also drives a real RX200 arm from the page. Both use all of these ideas.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../project5/"><span class="k">Previous</span><span class="v">Project 5: RRT-Connect planner</span></a>
-      <a class="next" href="../../project6/"><span class="k">Next</span><span class="v">Project 6: Real robots</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../"><span class="k">Previous</span><span class="v">Project 6: Real robots</span></a>
     </nav>
   </main>
 

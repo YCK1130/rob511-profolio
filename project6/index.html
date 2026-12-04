@@ -12,30 +12,32 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../#part-1">Messages and search</a></li>
-        <li><a href="../#part-2">Dynamics and control</a></li>
-        <li><a href="../#part-3">Kinematics</a></li>
-        <li><a href="../#part-4">Motion planning</a></li>
-        <li><a href="../#part-5" aria-current="true">Real robots</a></li>
+        <li><a href="../project0/">Message broker</a></li>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/" aria-current="page">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind project">Project 6</span><a href="../#part-5">Part 5: Real robots</a></p>
+    <p class="where"><span class="kind project">Project 6</span></p>
     <h1>Driving real robots</h1>
     <p class="lead">For the last step, I took the forward kinematics runtime from Project 3 and added one node per robot. That node talks to a real MBot Omni or a real Trossen RX200 arm, so I can drive the robot from the browser.</p>
 
     <aside class="builds-on">
-      <h2>Ideas tested here</h2>
+      <h2>Knowledge used here</h2>
       <ul>
-        <li><a href="../concepts/hardware/">From simulation to hardware</a>: measured state, waypoint-by-waypoint missions, safe commands and a real stop</li>
-        <li><a href="../concepts/messaging/">Nodes and messages</a>: one new node per robot, with nothing else in the runtime changed</li>
-        <li><a href="../concepts/search/">Searching a grid</a>: A* on the robot's own SLAM map</li>
-        <li><a href="../concepts/inverse-kinematics/">Inverse kinematics</a>: dragging the arm's gripper in the page</li>
+        <li><a href="hardware/">From simulation to hardware</a>: measured state, waypoint-by-waypoint missions, safe commands and a real stop</li>
+        <li><a href="../project0/">Project 0: message broker</a>: one new node per robot, with nothing else in the runtime changed</li>
+        <li><a href="../project1/search/">Searching a grid</a>: A* on the robot's own SLAM map</li>
+        <li><a href="../project4/inverse-kinematics/">Inverse kinematics</a>: dragging the arm's gripper in the page</li>
       </ul>
     </aside>
 
@@ -157,8 +159,9 @@
       <p>Before touching hardware, I tested each node end to end against a fake robot server: a fake MBot Bridge for the mobile robot and a fake rosbridge for the arm. I wrote the WebSocket client and base64 decoder myself, so the runtime still builds offline. The videos above will show the same code on the real robots.</p>
     </div>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../concepts/hardware/"><span class="k">Previous</span><span class="v">From simulation to hardware</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../project5/sampling/"><span class="k">Previous</span><span class="v">Sampling-based planning</span></a>
+      <a class="next" href="hardware/"><span class="k">Next</span><span class="v">From simulation to hardware</span></a>
     </nav>
   </main>
 

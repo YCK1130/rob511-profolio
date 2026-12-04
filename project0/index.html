@@ -6,33 +6,35 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="How separate programs share one robot through topics and services, how my broker works, and what broke along the way." />
-  <title>Nodes and messages · Robotics from Scratch</title>
-  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="../../assets/site.css" />
+  <title>Project 0: Message broker · Robotics from Scratch</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
-      <a class="home" href="../../">Robotics from Scratch</a>
+    <nav aria-label="Projects">
+      <a class="home" href="../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1" aria-current="true">Messages and search</a></li>
-        <li><a href="../../#part-2">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../project0/" aria-current="page">Message broker</a></li>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 1 of 10</span><a href="../../#part-1">Part 1: Messages and search</a></p>
+    <p class="where"><span class="kind project">Project 0</span></p>
     <h1>Nodes that talk through messages</h1>
     <p class="lead">A robot program is easier to build, test and replace when it's split into small programs that share nothing but messages. Every project on this site runs on one message system that I wrote from scratch. Here's how it works, and what went wrong while I built it.</p>
 
     <div class="prose">
       <h2>Why split a robot into nodes</h2>
       <p>A node is a separate program with one job: publish a map, plan a path, simulate an arm, talk to a motor driver. Nodes never call each other's functions. They send messages through a broker, so each node only has to know the names and shapes of the messages it uses.</p>
-      <p>This helps a lot in practice. If the planner crashes, the broker removes everything it owned and the other nodes keep running. In the last project, I swapped the simulated joint states for a real arm's, and the 3-D viewer didn't change at all. Tests get an easy way in too. They connect to the broker the same way a real client does.</p>
+      <p>This helps a lot in practice. If the planner crashes, the broker removes everything it owned and the other nodes keep running. In Project 6, I swapped the simulated joint states for a real arm's, and the 3-D viewer didn't change at all. Tests are easy to write too, since they connect to the broker the same way a real client does.</p>
       <p>ROS works this way too. My broker speaks a small subset of the rosbridge protocol, so the vocabulary is the same: nodes, topics, services.</p>
 
       <h2>Two ways to talk</h2>
@@ -148,7 +150,7 @@
       </svg>
     </figure>
     <div class="prose">
-      <p>Callers pick their own ids, so two callers can easily both use <code>"1"</code>. So the broker never passes a caller's id on. It mints its own id for each forwarded call, remembers which caller and which provider connection it belongs to, and puts the caller's id back on the reply.</p>
+      <p>Callers pick their own ids, so two callers can easily both use <code>"1"</code>. That's why the broker never passes a caller's id on. It mints its own id for each forwarded call, remembers which caller and which provider connection it belongs to, and puts the caller's id back on the reply.</p>
       <p>Each forwarded call waits on its own thread, so a slow provider only holds up its own callers. If the provider is missing, times out or disconnects, the caller still gets a reply with its own id and <code>result: false</code>.</p>
 
       <h2>Knowing when a node is gone</h2>
@@ -194,7 +196,7 @@
       <dl>
         <dt>Symptom</dt><dd>When a provider never answered, the caller gave up before the broker did, so it never saw the clean failure reply.</dd>
         <dt>Cause</dt><dd>Forwarded calls waited 5 s. Clients typically wait about 1.5 s.</dd>
-        <dt>Fix</dt><dd>I dropped the default wait to 800 ms. Nodes that need longer declare their own service timeout when they register.</dd>
+        <dt>Fix</dt><dd>I lowered the default wait to 800 ms. Nodes that need longer declare their own service timeout when they register.</dd>
       </dl>
     </section>
 
@@ -234,12 +236,12 @@
     </section>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p><a href="../../project1/">Project 1</a> builds the broker and runs an A* planner on it. Every later project runs on the same broker, and <a href="../../project6/">Project 6</a> connects it to real robots.</p>
+      <h2>Where it gets used</h2>
+      <p><a href="../project1/">Project 1</a> runs an A* planner on this broker. Every later project uses the same broker, and <a href="../project6/">Project 6</a> connects it to real robots.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a class="next" href="../../concepts/search/"><span class="k">Next</span><span class="v">Searching a grid</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a class="next" href="../project1/"><span class="k">Next</span><span class="v">Project 1: A* path planner</span></a>
     </nav>
   </main>
 

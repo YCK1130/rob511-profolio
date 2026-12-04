@@ -13,29 +13,31 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../#part-1">Messages and search</a></li>
-        <li><a href="../#part-2" aria-current="true">Dynamics and control</a></li>
-        <li><a href="../#part-3">Kinematics</a></li>
-        <li><a href="../#part-4">Motion planning</a></li>
-        <li><a href="../#part-5">Real robots</a></li>
+        <li><a href="../project0/">Message broker</a></li>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/" aria-current="page">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind project">Project 2</span><a href="../#part-2">Part 2: Dynamics and control</a></p>
+    <p class="where"><span class="kind project">Project 2</span></p>
     <h1>Pendularm: an arm under gravity</h1>
     <p class="lead">Here I simulate a two-link arm swinging under gravity, then let a PID controller catch it and hold it in place. Each idea from Part 2 ends up as a number I can check.</p>
 
     <aside class="builds-on">
-      <h2>Ideas tested here</h2>
+      <h2>Knowledge used here</h2>
       <ul>
-        <li><a href="../concepts/dynamics/">Equations of motion</a>: the holding torque against <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out by hand</li>
-        <li><a href="../concepts/integration/">Numerical integration</a>: four integrators on a problem with a known answer</li>
-        <li><a href="../concepts/control/">Feedback control</a>: the same arm with and without the integral term</li>
+        <li><a href="dynamics/">Equations of motion</a>: the holding torque against <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out by hand</li>
+        <li><a href="integration/">Numerical integration</a>: four integrators on a problem with a known answer</li>
+        <li><a href="control/">Feedback control</a>: the same arm with and without the integral term</li>
       </ul>
     </aside>
 
@@ -91,7 +93,7 @@
       <h3>Dynamics</h3>
       <p>Once the PID run settles, the arm isn't moving, so the controller's torque should match the gravity term. My runtime reports 9.385 N·m on joint 1. Working out <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by hand at the target pose gives 9.380 N·m.</p>
       <h3>Control</h3>
-      <p>With PD only, the arm sags to 0.986 rad and stays there, which is the steady-state gap the control page predicts. With the integral term added, it settles at 1.200 rad.</p>
+      <p>With PD only, the arm sags to 0.986 rad and stays there, which is the steady-state gap the <a href="control/">feedback control</a> page predicts. With the integral term added, it settles at 1.200 rad.</p>
       <h3>Integration</h3>
       <p>The chart runs <code>/arm_sim/integration_step</code> on <math><mover><mi>x</mi><mo>¨</mo></mover><mo>=</mo><mo>−</mo><mi>sin</mi><mi>t</mi></math>, whose exact solution is <math><mi>x</mi><mo>=</mo><mi>sin</mi><mi>t</mi></math>, with a deliberately large step of 0.4 s.</p>
     </div>
@@ -120,9 +122,9 @@
       </ul>
     </div>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../concepts/control/"><span class="k">Previous</span><span class="v">Feedback control</span></a>
-      <a class="next" href="../concepts/transforms/"><span class="k">Next</span><span class="v">Rigid transforms</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../project1/search/"><span class="k">Previous</span><span class="v">Searching a grid</span></a>
+      <a class="next" href="dynamics/"><span class="k">Next</span><span class="v">Equations of motion</span></a>
     </nav>
   </main>
 

@@ -12,20 +12,22 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2" aria-current="true">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/" aria-current="true">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 3 of 10</span><a href="../../#part-2">Part 2: Dynamics and control</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 2: Pendularm</a></p>
     <h1>Equations of motion</h1>
     <p class="lead">To simulate an arm, I need to know how it accelerates under the torques at its joints. The Lagrangian method gets me there from two things that are easy to write down: kinetic energy and potential energy.</p>
 
@@ -55,7 +57,7 @@
       </svg>
     </figure>
     <div class="prose">
-      <p>Its moment of inertia about the pivot is <math><mfrac><mn>1</mn><mn>3</mn></mfrac><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup></math>. Its centre of mass sits <math><mfrac><mi>l</mi><mn>2</mn></mfrac></math> from the pivot. That gives us</p>
+      <p>Its moment of inertia about the pivot is <math><mfrac><mn>1</mn><mn>3</mn></mfrac><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup></math>. Its centre of mass sits <math><mfrac><mi>l</mi><mn>2</mn></mfrac></math> from the pivot. The kinetic and potential energies are then</p>
       <math display="block"><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>·</mo><mfrac><mn>1</mn><mn>3</mn></mfrac><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup><msup><mover><mi>θ</mi><mo>˙</mo></mover><mn>2</mn></msup><mspace width="2em" /><mi>V</mi><mo>=</mo><mo>−</mo><mi>m</mi><mi>g</mi><mfrac><mi>l</mi><mn>2</mn></mfrac><mi>cos</mi><mi>θ</mi></math>
       <p>The Lagrangian is <math><mi>L</mi><mo>=</mo><mi>T</mi><mo>−</mo><mi>V</mi></math>. The Euler-Lagrange equation turns it into the equation of motion:</p>
       <math display="block"><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mfrac><mrow><mo>∂</mo><mi>L</mi></mrow><mrow><mo>∂</mo><mover><mi>θ</mi><mo>˙</mo></mover></mrow></mfrac><mo>−</mo><mfrac><mrow><mo>∂</mo><mi>L</mi></mrow><mrow><mo>∂</mo><mi>θ</mi></mrow></mfrac><mo>=</mo><mi>τ</mi><mspace width="1em" /><mo>⟹</mo><mspace width="1em" /><mfrac><mn>1</mn><mn>3</mn></mfrac><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup><mover><mi>θ</mi><mo>¨</mo></mover><mo>+</mo><mi>m</mi><mi>g</mi><mfrac><mi>l</mi><mn>2</mn></mfrac><mi>sin</mi><mi>θ</mi><mo>=</mo><mi>τ</mi></math>
@@ -77,20 +79,20 @@
       <math display="block"><mover><mi>q</mi><mo>¨</mo></mover><mo>=</mo><msup><mi>M</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mi>q</mi><mo>)</mo><mo>(</mo><mi>τ</mi><mo>−</mo><mi>C</mi><mover><mi>q</mi><mo>˙</mo></mover><mo>−</mo><mi>G</mi><mo>)</mo></math>
       <p>I never form the inverse. Each step solves the linear system <math><mi>M</mi><mover><mi>q</mi><mo>¨</mo></mover><mo>=</mo><mi>b</mi></math> directly, by elimination. Since <math><mi>M</mi></math> is positive definite, the system always has exactly one answer.</p>
 
-      <h2>A check you can do by hand</h2>
+      <h2>A check by hand</h2>
       <p>When the arm is held still, velocity and acceleration are both zero, so the equation reduces to</p>
       <math display="block"><mi>τ</mi><mo>=</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>
       <p>The torque needed to hold a pose is exactly the gravity term. So there's an easy test for any simulator with a controller. Hold a pose, read the torque, and compare it with <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out on paper.</p>
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project2/">Project 2</a>, my PID controller holds a two-link arm at its target. The runtime reports 9.385 N·m on joint 1, and <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out by hand gives 9.380 N·m.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 2</a>, my PID controller holds a two-link arm at its target. The runtime reports 9.385 N·m on joint 1, and <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out by hand gives 9.380 N·m.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../project1/"><span class="k">Previous</span><span class="v">Project 1: A* path planner</span></a>
-      <a class="next" href="../../concepts/integration/"><span class="k">Next</span><span class="v">Numerical integration</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../"><span class="k">Previous</span><span class="v">Project 2: Pendularm</span></a>
+      <a class="next" href="../integration/"><span class="k">Next</span><span class="v">Numerical integration</span></a>
     </nav>
   </main>
 

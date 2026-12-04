@@ -12,20 +12,22 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4" aria-current="true">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/" aria-current="true">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 8 of 10</span><a href="../../#part-4">Part 4: Motion planning</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 5: RRT-Connect planner</a></p>
     <h1>Configuration space</h1>
     <p class="lead">An arm isn't a point, so planning its path around obstacles in the room gets awkward. If I plan in the space of its joint angles instead, the whole arm becomes a single point.</p>
 
@@ -35,7 +37,7 @@
       <p>I split the space in two. <math><msub><mi>C</mi><mtext>free</mtext></msub></math> holds the poses where nothing collides, and <math><msub><mi>C</mi><mtext>obs</mtext></msub></math> holds the rest. Now a collision-free motion is just a curve that stays in <math><msub><mi>C</mi><mtext>free</mtext></msub></math>. That means the methods for moving a point, like search and sampling, work directly.</p>
 
       <h2>Obstacles change shape</h2>
-      <p>A round obstacle in the room doesn't stay round in configuration space. Each joint angle sweeps the links through an arc. So one sphere becomes a curved band of blocked angle combinations, and every obstacle near the base blocks a wide range of shoulder angles. You can see this side by side in the demo in <a href="../../project5/">Project 5</a>.</p>
+      <p>A round obstacle in the room doesn't stay round in configuration space. Each joint angle sweeps the links through an arc. So one sphere becomes a curved band of blocked angle combinations, and every obstacle near the base blocks a wide range of shoulder angles. The demo in <a href="../">Project 5</a> shows this side by side.</p>
       <p>Computing <math><msub><mi>C</mi><mtext>obs</mtext></msub></math> exactly gets impractical beyond two or three dimensions, so I never build it. The planner just asks a collision checker about one pose at a time.</p>
 
       <h2>Testing one pose</h2>
@@ -76,13 +78,13 @@
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project5/">Project 5</a>, I plan a two-joint arm's path among three spheres and draw it in the room and in configuration space side by side. The same collision checker works for any URDF robot, including one with a moving base.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 5</a>, I plan a two-joint arm's path among three spheres and draw it in the room and in configuration space side by side. The same collision checker works for any URDF robot, including one with a moving base.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../project4/"><span class="k">Previous</span><span class="v">Project 4: Jacobian IK solver</span></a>
-      <a class="next" href="../../concepts/sampling/"><span class="k">Next</span><span class="v">Sampling-based planning</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../"><span class="k">Previous</span><span class="v">Project 5: RRT-Connect planner</span></a>
+      <a class="next" href="../sampling/"><span class="k">Next</span><span class="v">Sampling-based planning</span></a>
     </nav>
   </main>
 

@@ -12,20 +12,22 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4" aria-current="true">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/" aria-current="true">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 9 of 10</span><a href="../../#part-4">Part 4: Motion planning</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 5: RRT-Connect planner</a></p>
     <h1>Sampling-based planning</h1>
     <p class="lead">A grid search like A* slows down exponentially as dimensions are added. Sampling planners skip the grid entirely and explore configuration space with random samples instead.</p>
 
@@ -58,13 +60,13 @@ report failure</code></pre>
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project5/">Project 5</a>, the two trees meet after 108 iterations in a 2-D world with a narrow gap. For a two-joint arm among three spheres, they meet after 446 iterations. I wrote a separate collision checker for the tests, and it re-checks every point the planner returns.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 5</a>, the two trees meet after 108 iterations in a 2-D world with a narrow gap. For a two-joint arm among three spheres, they meet after 446 iterations. I wrote a separate collision checker for the tests, and it re-checks every point the planner returns.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../concepts/configuration-space/"><span class="k">Previous</span><span class="v">Configuration space</span></a>
-      <a class="next" href="../../project5/"><span class="k">Next</span><span class="v">Project 5: RRT-Connect planner</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../configuration-space/"><span class="k">Previous</span><span class="v">Configuration space</span></a>
+      <a class="next" href="../../project6/"><span class="k">Next</span><span class="v">Project 6: Real robots</span></a>
     </nav>
   </main>
 
