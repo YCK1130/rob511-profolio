@@ -28,7 +28,7 @@
   <main>
     <p class="where"><span class="kind project">Project 4</span><a href="../#part-3">Part 3: Kinematics</a></p>
     <h1>A Jacobian IK solver for any robot</h1>
-    <p class="lead">Give the runtime a target for the gripper, and it finds joint angles that reach it, one small step at a time. It works for any chain in a URDF. If it cannot reach the target, it says so.</p>
+    <p class="lead">Give the runtime a target for the gripper and it works out joint angles that reach it, one small step at a time. It works for any chain in a URDF, and if the target is out of reach, it tells you.</p>
 
     <aside class="builds-on">
       <h2>Ideas tested here</h2>
@@ -66,32 +66,32 @@
     <p class="caption">Each run is 80 calls to my <code>/ik/solve_robot_step</code> service on a planar three-link arm (1 m, 0.8 m and 0.6 m), with step length 0.1. Damped least squares uses λ = 0.3. The second target sits 2.66 m away, beyond the arm's 2.4 m reach.</p>
 
     <div class="prose">
-      <h2>What it does</h2>
-      <p>The runtime reads the robot from the parameter server as a URDF string, and picks up a new description within two seconds whenever one is set. It offers three services:</p>
+      <h2>What I built</h2>
+      <p>The runtime loads the robot as a URDF string from the parameter server, and picks up a new one within two seconds. It has three services:</p>
       <ul>
         <li><code>/ik/robot_jacobian</code> returns the 6 × n Jacobian of any link for a given joint state.</li>
         <li><code>/ik/solve_robot_step</code> takes one step toward a target pose.</li>
         <li><code>/ik/solve_robot</code> repeats that step until the gripper is within tolerance, or reports that it did not converge.</li>
       </ul>
-      <p>Targets can be a position only, or a position with an orientation. Every reply says which version of the robot description it was computed for.</p>
+      <p>A target can be just a position, or a position plus an orientation. Each reply also says which version of the robot description it used.</p>
 
-      <h2>How it is built</h2>
+      <h2>How I built it</h2>
     </div>
 
     <section class="algo">
       <h3>Columns from one walk down the chain</h3>
-      <p>The solver walks the chain from the root to the chosen link once, using the forward kinematics from Project 3, and records each joint's world axis and position on the way. Only joints on that chain get a non-zero column. A unit test checks every column against finite differences of the forward kinematics.</p>
+      <p>To build the Jacobian, I walk the chain once from the root to the chosen link with the forward kinematics from Project 3, noting each joint's axis and position in world coordinates. Joints off that chain get a zero column. A unit test compares every column with a finite-difference estimate.</p>
     </section>
 
     <section class="algo">
       <h3>Solving without a linear algebra library</h3>
-      <p>The pseudoinverse and damped least squares share one routine. It decomposes the symmetric matrix <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi></math> into eigenvalues with Jacobi rotations, then inverts it eigenvalue by eigenvalue. Eigenvalues below a small fraction of the largest are dropped, so λ = 0 gives the true pseudoinverse instead of a division by zero.</p>
+      <p>The pseudoinverse and damped least squares use the same routine. It breaks the symmetric matrix <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi></math> into eigenvalues with Jacobi rotations and inverts them one at a time. Tiny eigenvalues are dropped, so with λ = 0 you get the true pseudoinverse instead of a division by zero.</p>
     </section>
 
     <div class="prose">
       <h2>Did it work?</h2>
-      <p>The demo shows each claim from the concept page. In reach, the pseudoinverse and damped least squares both finish within a third of a millimetre, and the transpose creeps. Out of reach, the arm points straight at the target, which is exactly the singular pose. There the pseudoinverse thrashes, and damped least squares stays steady.</p>
-      <p>The same black-box tests run against two independent implementations of the runtime, including on a full Fetch robot description. A harness runs both side by side and checks that their answers agree to 1e-9. They differ only on solves that never converge, where tiny rounding grows into a different path.</p>
+      <p>It behaves the way the concept page says it should. With the target in reach, the pseudoinverse and damped least squares both end up within a third of a millimetre, while the transpose is still creeping. With the target out of reach, the arm stretches straight toward it, which is exactly the singular pose. That's where the pseudoinverse starts thrashing and damped least squares stays calm.</p>
+      <p>I wrote two independent implementations and ran the same black-box tests on both, including one with a full Fetch robot. A harness runs them side by side and checks that their answers agree to 1e-9. They only disagree on solves that never converge, where tiny rounding differences grow into different paths.</p>
     </div>
 
     <nav class="pager" aria-label="Previous and next step">

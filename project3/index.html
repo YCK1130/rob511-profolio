@@ -27,7 +27,7 @@
   <main>
     <p class="where"><span class="kind project">Project 3</span><a href="../#part-3">Part 3: Kinematics</a></p>
     <h1>Forward kinematics: two arms dancing</h1>
-    <p class="lead">A forward kinematics runtime reads a robot description, then drives two robot arms through a choreography set to music. Everything on screen is placed by the runtime's own transforms.</p>
+    <p class="lead">This is where the runtime learns what a robot looks like. It reads a URDF description and works out where every link is. To show it off, I made two robot arms dance to a song.</p>
 
     <aside class="builds-on">
       <h2>Ideas tested here</h2>
@@ -59,9 +59,9 @@
     <div class="prose">
       <h2>The robot</h2>
       <p>The robot is a two-arm setup in the style of ALOHA: two Trossen ViperX 300 S arms mounted side by side at the back of a table, both facing forward like a person's two arms. Each arm has six revolute joints (waist, shoulder, elbow, forearm roll, wrist angle, wrist rotate) and a gripper with two prismatic fingers.</p>
-      <p>I wrote the description as plain URDF, transcribing each arm's links, joint origins, axes, limits and visual meshes from Trossen's published <code>vx300s</code> description. The result has 34 links and 18 movable joints. My runtime parses it from scratch, without a URDF or kinematics library.</p>
+      <p>I wrote the URDF by hand, copying each arm's links, joint origins, axes, limits and meshes from Trossen's published <code>vx300s</code> description. It ends up with 34 links and 18 movable joints. My runtime parses it from scratch, with no URDF or kinematics library.</p>
 
-      <h2>How it is built</h2>
+      <h2>How I built it</h2>
     </div>
 
     <section class="algo">
@@ -71,23 +71,23 @@
         <li><code>robot_state_publisher</code> computes each joint's transform as <math><msub><mi>T</mi><mtext>origin</mtext></msub><msub><mi>T</mi><mtext>motion</mtext></msub><mo>(</mo><mi>q</mi><mo>)</mo></math> and publishes them on <code>/tf</code>.</li>
         <li><code>robot_world_state_publisher</code> chains those transforms down the tree into a world pose for every link, and publishes them on <code>/xform_world</code> as column-major 4 × 4 matrices.</li>
       </ul>
-      <p>The robot description is stored in the parameter server, so swapping the robot needs no restart: each node sees the new version within a fraction of a second and rebuilds.</p>
+      <p>The robot description lives in the parameter server. Swapping in a different robot doesn't need a restart: every node notices the new version within a fraction of a second and rebuilds.</p>
     </section>
 
     <section class="algo">
       <h3>The choreography</h3>
-      <p>The dance is ten keyframes spread over a ten-second clip of the song. Each keyframe is a full pose, with an angle for every joint of both arms, and becomes one state of a finite state machine. At each keyframe's time in the song, the machine moves to that state and publishes the pose on <code>/joint_trajectory</code>. The joint servo produces the smooth motion between keyframes.</p>
-      <p>I made the poses in my own viewer by dragging the arms. Dragging moves a gripper with a small inverse kinematics solver, and holding Shift turns a single joint. Either way the angles go to the runtime, so the pose on screen is always the runtime's own forward kinematics.</p>
+      <p>The dance is ten keyframes over ten seconds of the song. Each keyframe is a full pose for both arms and becomes one state in a finite state machine. When the song reaches a keyframe, the machine switches to that state and publishes its pose on <code>/joint_trajectory</code>. The joint servo smooths out the motion in between.</p>
+      <p>I made the poses in my own viewer by dragging the arms. Dragging moves a gripper with a small inverse kinematics solver, and holding Shift turns a single joint. Either way, the angles go through the runtime, so what you see is always the runtime's own forward kinematics.</p>
     </section>
 
     <section class="algo">
       <h3>A viewer that does no kinematics</h3>
-      <p>The drawing is done by a separate three.js page that is an outside client of the runtime. It connects through a small bridge that relays the runtime's TCP protocol to a WebSocket, since a browser cannot open a raw TCP socket. For each link it loads the matrix from <code>/xform_world</code> and places the link's mesh at its URDF visual origin. One −90° rotation about <math><mi>x</mi></math> converts the robot's <math><mi>z</mi></math>-up frame to three.js's <math><mi>y</mi></math>-up frame.</p>
+      <p>The drawing happens in a separate three.js page that talks to the runtime like any other client. Browsers can't open raw TCP sockets, so it goes through a small bridge that relays the protocol over a WebSocket. For each link it loads the matrix from <code>/xform_world</code> and places the link's mesh at its URDF visual origin. One −90° rotation about <math><mi>x</mi></math> converts the robot's <math><mi>z</mi></math>-up frame to three.js's <math><mi>y</mi></math>-up frame.</p>
     </section>
 
     <div class="prose">
       <h2>Did it work?</h2>
-      <p>The viewer has no joint model at all, so if any transform were wrong, a link would visibly detach or point the wrong way. Across the whole dance, all 34 links of both arms stay attached and move as one robot. The live version above uses the same drawing code on link poses recorded from <code>/xform_world</code>, so it runs as a static page.</p>
+      <p>The viewer knows nothing about joints, so a wrong transform would show up right away as a link floating off or pointing the wrong way. Through the whole dance, all 34 links stay attached. The live version above runs the same drawing code on poses I recorded from <code>/xform_world</code>, so it works as a static page.</p>
     </div>
 
     <nav class="pager" aria-label="Previous and next step">

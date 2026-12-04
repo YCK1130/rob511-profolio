@@ -27,15 +27,15 @@
   <main>
     <p class="where"><span class="kind">Concept 2 of 10</span><a href="../../#part-1">Part 1: Messages and search</a></p>
     <h1>Searching a grid</h1>
-    <p class="lead">To plan a path across a map, treat the map as a graph and search it. The order in which cells are explored decides how much work the search does, and whether the path it finds is the shortest.</p>
+    <p class="lead">To plan a path across a map, I treat the map as a graph and search it. The order I explore cells in decides how much work the search does, and whether the path it finds is the shortest.</p>
 
     <div class="prose">
       <h2>A map is a graph</h2>
-      <p>An occupancy grid stores one value per cell, from 0 for surely free to 100 for surely occupied. Every free cell is a vertex of a graph, and it connects to its four neighbours (up, down, left and right) with a cost of one move. A path is a chain of neighbouring free cells, and the shortest path is the one with the fewest moves.</p>
-      <p>The map also has an origin and a resolution, so a pose in metres maps to a cell and back. Planning happens in cells. The answer is turned back into poses at the cell centres.</p>
+      <p>An occupancy grid stores one value per cell, from 0 for surely free to 100 for surely occupied. I treat every free cell as a vertex of a graph. It connects to its four neighbours (up, down, left and right) with a cost of one move. A path is a chain of neighbouring free cells, and the shortest path is the one with the fewest moves.</p>
+      <p>The map also has an origin and a resolution, so I can turn a pose in metres into a cell and back. I plan in cells, then turn the answer back into poses at the cell centres.</p>
 
       <h2>Three searches, one loop</h2>
-      <p>Breadth-first search, Dijkstra's algorithm and A* share the same loop. Take a cell out of the open set, close it, and put its unvisited neighbours in. They differ only in which cell comes out next.</p>
+      <p>Breadth-first search, Dijkstra's algorithm and A* share the same loop. We take a cell out of the open set, close it, and put its unvisited neighbours in. They differ only in which cell comes out next.</p>
     </div>
     <pre><code>open ← {start}
 while open is not empty:
@@ -88,21 +88,21 @@ while open is not empty:
       </svg>
     </figure>
     <div class="prose">
-      <p>On a four-connected grid with unit moves, the natural estimate is the Manhattan distance:</p>
+      <p>On a four-connected grid with unit moves, I use the Manhattan distance as the estimate:</p>
       <math display="block"><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mo>|</mo><msub><mi>x</mi><mi>n</mi></msub><mo>−</mo><msub><mi>x</mi><mtext>goal</mtext></msub><mo>|</mo><mo>+</mo><mo>|</mo><msub><mi>y</mi><mi>n</mi></msub><mo>−</mo><msub><mi>y</mi><mtext>goal</mtext></msub><mo>|</mo></math>
-      <p>It has two properties that matter here:</p>
+      <p>It has two properties I rely on:</p>
       <ul>
-        <li>It is admissible: it never overestimates, because no path can be shorter than the moves needed with no walls at all. So the first time the goal leaves the open set, its path is the shortest.</li>
-        <li>It is consistent: one move changes it by at most one, <math><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>≤</mo><mn>1</mn><mo>+</mo><mi>h</mi><mo>(</mo><mi>m</mi><mo>)</mo></math>. So a cell's cost is final once it is closed, and no cell is ever expanded twice.</li>
+        <li>It's admissible: it never overestimates, because no path can be shorter than the moves needed with no walls at all. So the first time the goal leaves the open set, its path is the shortest.</li>
+        <li>It's consistent: one move changes it by at most one, <math><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>≤</mo><mn>1</mn><mo>+</mo><mi>h</mi><mo>(</mo><mi>m</mi><mo>)</mo></math>. So a cell's cost is final once it's closed, and no cell gets expanded twice.</li>
       </ul>
-      <p>Setting <math><mi>h</mi><mo>=</mo><mn>0</mn></math> turns A* back into Dijkstra. An estimate that overestimates can search less, but it gives up the guarantee of a shortest path.</p>
+      <p>Setting <math><mi>h</mi><mo>=</mo><mn>0</mn></math> turns A* back into Dijkstra. An estimate that overestimates can search less, but then I lose the guarantee of a shortest path.</p>
 
       <h2>Breaking ties</h2>
-      <p>On open ground, many cells share the same <math><mi>f</mi></math>. Among them, taking the one with the larger <math><mi>g</mi></math> first, which is the one closer to the goal, makes the search dive forward instead of fanning out sideways. The path length does not change, only the work done to find it.</p>
+      <p>On open ground, many cells share the same <math><mi>f</mi></math>. Among them, I take the one with the larger <math><mi>g</mi></math> first, which is the one closer to the goal. That makes the search dive forward instead of fanning out sideways. The path length doesn't change, only the work needed to find it.</p>
 
       <h2>The open set is a priority queue</h2>
-      <p>The open set must hand back the smallest <math><mi>f</mi></math> quickly, and a binary min-heap does this. It is an array where the parent of slot <math><mi>i</mi></math> is slot <math><mo>⌊</mo><mo>(</mo><mi>i</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn><mo>⌋</mo></math>, and both inserting and removing the smallest take <math><mi>O</mi><mo>(</mo><mi>log</mi><mi>n</mi><mo>)</mo></math>.</p>
-      <p>When a cell is found again through a cheaper route, its priority should drop. Instead of finding the cell inside the heap, it is simpler to push a second entry and skip any stale entry when it comes out. That is called lazy deletion, and it costs only a few extra heap entries.</p>
+      <p>The open set has to hand back the smallest <math><mi>f</mi></math> quickly, so I used a binary min-heap. It's an array where the parent of slot <math><mi>i</mi></math> is slot <math><mo>⌊</mo><mo>(</mo><mi>i</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn><mo>⌋</mo></math>, and both inserting and removing the smallest take <math><mi>O</mi><mo>(</mo><mi>log</mi><mi>n</mi><mo>)</mo></math>.</p>
+      <p>When a cell is found again through a cheaper route, its priority should drop. Finding the cell inside the heap is awkward, so I push a second entry and skip any stale entry when it comes out. That's called lazy deletion, and it costs only a few extra heap entries.</p>
     </div>
 
     <aside class="tested">

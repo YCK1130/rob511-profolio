@@ -42,7 +42,7 @@
   --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --body: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-  --wide: 52rem;
+  --wide: 60rem;
   --text: var(--wide);
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
 }

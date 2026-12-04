@@ -28,7 +28,7 @@
   <main>
     <p class="where"><span class="kind project">Project 2</span><a href="../#part-2">Part 2: Dynamics and control</a></p>
     <h1>Pendularm: an arm under gravity</h1>
-    <p class="lead">A simulated two-link arm swings freely under gravity. Then a PID controller catches it and holds it at a commanded pose. I checked each idea from Part 2 against a number from the runtime.</p>
+    <p class="lead">Here I simulate a two-link arm swinging under gravity, then let a PID controller catch it and hold it in place. Each idea from Part 2 ends up as a number I can check.</p>
 
     <aside class="builds-on">
       <h2>Ideas tested here</h2>
@@ -63,35 +63,35 @@
     <p class="caption">Each run is six seconds of <code>/joint_states</code> recorded from my runtime with the RK4 integrator at a 1 ms step. Both links are 1 m long and weigh 1 kg. The gains are the same in both controlled runs except for the integral term. Dashed lines mark the target pose.</p>
 
     <div class="prose">
-      <h2>What it does</h2>
-      <p>The simulator node integrates the arm's equations of motion and publishes <code>/joint_states</code> at 60 Hz. A client sends a target pose on <code>/joint_trajectory</code>, and the PID controller turns the error into joint torques. Services switch the integrator and step size, change masses, lengths and gravity, pause or reset the simulation, and tune the gains while it runs.</p>
-      <p>The same runtime also answers inverse kinematics requests for two- and three-link arms, both as a plain service and as a long-running action with feedback and cancellation.</p>
+      <h2>What I built</h2>
+      <p>The simulator node steps the equations of motion forward and publishes <code>/joint_states</code> at 60 Hz. You send it a target pose on <code>/joint_trajectory</code>, and the PID controller works out the joint torques. Services cover almost everything else: switching the integrator or step size, changing masses, lengths and gravity, pausing, resetting, and retuning the gains while it runs.</p>
+      <p>The same runtime also solves inverse kinematics for two- and three-link arms. You can call it as a normal service, or as a long-running action that reports progress and can be cancelled.</p>
 
-      <h2>How it is built</h2>
+      <h2>How I built it</h2>
     </div>
 
     <section class="algo">
-      <h3>One set of dynamics for any number of links</h3>
-      <p>Each link is a uniform rod. Instead of separate formulas for two and three links, the simulator builds <math><mi>M</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> and <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> for any chain by summing each rod's energy. The Coriolis term comes from derivatives of <math><mi>M</mi></math> taken numerically, and the accelerations come from Gauss-Jordan elimination with partial pivoting at every step.</p>
+      <h3>Dynamics for any number of links</h3>
+      <p>Each link is modelled as a uniform rod. Rather than writing separate formulas for two and three links, I build <math><mi>M</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> and <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> for any chain by adding up each rod's energy. For the Coriolis term I take derivatives of <math><mi>M</mi></math> numerically, and every step solves for the accelerations with Gauss-Jordan elimination.</p>
     </section>
 
     <section class="algo">
-      <h3>A controller that cannot wind up</h3>
-      <p>Each joint's integral is clamped to ±100 rad·s. When a joint has an effort limit and the output is saturated in the direction the error pushes, the integral is frozen for that step. It also resets when the controller is switched on.</p>
-      <p>The default gains are <math><msub><mi>K</mi><mi>p</mi></msub><mo>=</mo><mn>200</mn></math>, <math><msub><mi>K</mi><mi>i</mi></msub><mo>=</mo><mn>300</mn></math>, <math><msub><mi>K</mi><mi>d</mi></msub><mo>=</mo><mn>40</mn></math>. An earlier set, 150, 80 and 30, held the arm but took about 5 s to bleed off the integral built up during a move, so the tip crept the last few centimetres. Raising <math><msub><mi>K</mi><mi>i</mi></msub></math> relative to <math><msub><mi>K</mi><mi>p</mi></msub></math> fixed it.</p>
+      <h3>Keeping the integral in check</h3>
+      <p>Each joint's integral is clamped to ±100 rad·s. If a joint has an effort limit and its output is already saturated in the direction the error pushes, I freeze the integral for that step. It also resets whenever the controller is switched on.</p>
+      <p>The default gains are <math><msub><mi>K</mi><mi>p</mi></msub><mo>=</mo><mn>200</mn></math>, <math><msub><mi>K</mi><mi>i</mi></msub><mo>=</mo><mn>300</mn></math>, <math><msub><mi>K</mi><mi>d</mi></msub><mo>=</mo><mn>40</mn></math>. My first gains, 150, 80 and 30, held the arm, but after a move the integral took about 5 s to unwind, and the tip crept the last few centimetres. Raising <math><msub><mi>K</mi><mi>i</mi></msub></math> relative to <math><msub><mi>K</mi><mi>p</mi></msub></math> fixed it.</p>
     </section>
 
     <section class="algo">
-      <h3>Integrators you can call</h3>
-      <p>The four integrators are plain functions of the state, shared by the simulator and by an <code>/arm_sim/integration_step</code> service. That service accepts any acceleration written as an expression in <math><mi>t</mi></math>, parsed by a small expression parser of my own, which made it possible to test each integrator against problems with exact solutions.</p>
+      <h3>Testing the integrators</h3>
+      <p>The simulator and the <code>/arm_sim/integration_step</code> service share the same four integrator functions. The service takes any acceleration written as an expression in <math><mi>t</mi></math>, which I parse with a small parser of my own. That let me test each integrator on problems whose exact answer I already knew.</p>
     </section>
 
     <div class="prose">
       <h2>Did it work?</h2>
       <h3>Dynamics</h3>
-      <p>Once the PID run settles, the arm is still, so the controller's torque should equal the gravity term. My runtime reports 9.385 N·m on joint 1. Working out <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by hand at the target pose gives 9.380 N·m.</p>
+      <p>Once the PID run settles, the arm isn't moving, so the controller's torque should match the gravity term. My runtime reports 9.385 N·m on joint 1. Working out <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by hand at the target pose gives 9.380 N·m.</p>
       <h3>Control</h3>
-      <p>With PD only, the arm sags to 0.986 rad and stays there: the steady-state gap from the control page. Adding the integral term closes it, and the arm settles at 1.200 rad.</p>
+      <p>With PD only, the arm sags to 0.986 rad and stays there, which is the steady-state gap the control page predicts. With the integral term added, it settles at 1.200 rad.</p>
       <h3>Integration</h3>
       <p>The chart runs <code>/arm_sim/integration_step</code> on <math><mover><mi>x</mi><mo>¨</mo></mover><mo>=</mo><mo>−</mo><mi>sin</mi><mi>t</mi></math>, whose exact solution is <math><mi>x</mi><mo>=</mo><mi>sin</mi><mi>t</mi></math>, with a deliberately large step of 0.4 s.</p>
     </div>
@@ -111,12 +111,12 @@
     </details>
 
     <div class="prose">
-      <h2>Engineering notes</h2>
+      <h2>Other details</h2>
       <ul>
-        <li>A step that is too large, combined with aggressive gains, is supposed to go unstable. The runtime lets it: a diverged arm keeps publishing its state, and a reset brings it back without restarting anything.</li>
+        <li>With a large step and aggressive gains, the arm should go unstable, and I let it. A diverged arm keeps publishing its state, and a reset brings it back without restarting anything.</li>
         <li>The expression parser handles <code>+ − * / ^</code>, unary minus, parentheses and seven named functions. Malformed input is rejected with a message, not a crash.</li>
-        <li>A second implementation of the runtime gives the same answers to the last bit. A harness runs both side by side and compares every reply byte for byte.</li>
-        <li>A browser visualizer connects to the live runtime, with an extra service that pushes the arm with an impulse so you can watch the controller recover.</li>
+        <li>I also wrote a second implementation of the runtime. A harness runs both side by side, and their replies match byte for byte.</li>
+        <li>I built a browser visualizer for the live runtime, plus a service that gives the arm a shove so you can watch the controller recover.</li>
       </ul>
     </div>
 
