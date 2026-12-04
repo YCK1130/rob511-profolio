@@ -268,3 +268,9 @@ details.data[open] summary { margin-bottom: 0.75rem; }
   main { padding-top: 2rem; }
   .route { margin: 1.5rem 0 2rem; }
 }
+
+main p, main li, .site-footer p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: pretty; }
+main .demo-bar, main .demo-bar *, main .facts li, main .legend li, main .pager *, main td, main th, main .chart-tip * { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+.pager .next, .pager .next * { text-align: right; }
+main .projects p { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+.stack { columns: auto; }
