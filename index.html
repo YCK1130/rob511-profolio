@@ -3,28 +3,133 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Six robotics projects from ROB 511: path planning, arm dynamics and control, forward and inverse kinematics, motion planning, and real robots." />
   <title>ROB 511 Portfolio</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="assets/site.css" />
 </head>
 <body>
+  <header class="site-header">
+    <nav aria-label="Projects">
+      <a class="home" href="./" aria-current="page">ROB 511 Portfolio</a>
+      <ol>
+        <li><a href="project1/">Path planning</a></li>
+        <li><a href="project2/">Pendularm</a></li>
+        <li><a href="project3/">Forward kinematics</a></li>
+        <li><a href="project4/">Inverse kinematics</a></li>
+        <li><a href="project5/">Motion planning</a></li>
+        <li><a href="project6/">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
   <main>
-    <h1>ROB 511 Portfolio</h1>
-    <p class="lead">This is my portfolio for ROB 511. It collects the course projects from the first week to now, each with a short write-up and a demo.</p>
+    <section class="intro">
+      <h1>From a grid search to real robots</h1>
+      <p class="lead">These are my six projects for ROB 511, in the order I built them. Each one adds a piece to the same small robot runtime, until it drives a real mobile robot and a real arm.</p>
+    </section>
 
-    <h2>Project 1 — Path Planning</h2>
-    <p class="status">Write-up coming soon.</p>
-    <p><a href="project1.html">Project page</a></p>
+    <figure class="route" aria-hidden="true">
+      <svg viewBox="0 0 960 240" role="presentation">
+        <defs>
+          <pattern id="cells" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path class="cell" d="M24 0H0V24" />
+          </pattern>
+        </defs>
+        <rect width="960" height="240" fill="url(#cells)" />
+        <rect class="wall" x="144" y="120" width="72" height="120" />
+        <rect class="wall" x="312" y="0" width="72" height="120" />
+        <rect class="wall" x="480" y="72" width="48" height="168" />
+        <rect class="wall" x="648" y="0" width="48" height="144" />
+        <rect class="wall" x="816" y="120" width="48" height="120" />
+        <path class="trail" pathLength="1" d="M60 180H132V84H300V156H468V60H636V180H804V84H900" />
+        <g class="stop"><circle cx="60" cy="180" r="15" /><text x="60" y="180">1</text></g>
+        <g class="stop"><circle cx="228" cy="84" r="15" /><text x="228" y="84">2</text></g>
+        <g class="stop"><circle cx="396" cy="156" r="15" /><text x="396" y="156">3</text></g>
+        <g class="stop"><circle cx="564" cy="60" r="15" /><text x="564" y="60">4</text></g>
+        <g class="stop"><circle cx="732" cy="180" r="15" /><text x="732" y="180">5</text></g>
+        <g class="stop goal"><circle cx="900" cy="84" r="15" /><text x="900" y="84">6</text></g>
+      </svg>
+    </figure>
 
-    <h2>Project 2 — Pendularm</h2>
-    <p class="status">Write-up coming soon.</p>
-    <p><a href="project2.html">Project page</a></p>
+    <ol class="projects">
+      <li>
+        <a class="row" href="project1/">
+          <span class="n">1</span>
+          <div>
+            <h2>Path planning</h2>
+            <p>A* finds the shortest route across an occupancy grid. The planner runs as a node behind a small publish-subscribe server that I wrote.</p>
+          </div>
+          <p class="algos">A* search, binary heap, Manhattan heuristic</p>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="project2/">
+          <span class="n">2</span>
+          <div>
+            <h2>Pendularm</h2>
+            <p>A simulated two-link arm swings under gravity until a PID controller catches it and holds it at a target pose.</p>
+          </div>
+          <p class="algos">Lagrangian dynamics, RK4 and Verlet, PID control</p>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="project3/">
+          <span class="n">3</span>
+          <div>
+            <h2>Forward kinematics</h2>
+            <p>The runtime reads a URDF robot description and computes where every link is. Two robot arms dance to a song.</p>
+          </div>
+          <p class="algos">URDF parsing, homogeneous transforms, state machine</p>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="project4/">
+          <span class="n">4</span>
+          <div>
+            <h2>Inverse kinematics</h2>
+            <p>Given a target for the gripper, the runtime works out the joint angles that reach it, one small step at a time.</p>
+          </div>
+          <p class="algos">Robot Jacobian, pseudoinverse, damped least squares</p>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="project5/">
+          <span class="n">5</span>
+          <div>
+            <h2>Motion planning</h2>
+            <p>Two random trees grow from the start and the goal until they meet, giving an arm a path that avoids every obstacle.</p>
+          </div>
+          <p class="algos">RRT-Connect, configuration space, bounding-box collision checks</p>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="project6/">
+          <span class="n">6</span>
+          <div>
+            <h2>Real robots</h2>
+            <p>The same runtime connects to a real MBot Omni and a real Trossen RX200 arm, and drives them from the browser.</p>
+          </div>
+          <p class="algos">MBot Bridge, rosbridge, waypoint following</p>
+        </a>
+      </li>
+    </ol>
 
-    <h2>Project 3 — Forward Kinematics</h2>
-    <p>A forward kinematics runtime that reads a URDF robot description and publishes the pose of every link. A two-arm robot performs a short finite-state-machine choreography driven by that runtime.</p>
-    <p><a href="project3/">Project page and video</a></p>
+    <h2>How the projects fit together</h2>
+    <div class="stack">
+      <p>Every project is a set of small programs, called nodes, that talk through one server using newline-delimited JSON over TCP. It follows the same shape as ROS: nodes publish and subscribe to topics, and they answer service calls.</p>
+      <p>I wrote the runtimes in Rust without robotics libraries: the URDF reader, the linear algebra, the integrators and the planners are all my own code. Projects 1 to 4 also have Python versions that give the same answers as the Rust ones.</p>
+      <p>The browser views are three.js pages that connect to the runtime through a WebSocket bridge. The demos on this site replay data recorded from those runtimes, so they run as plain static pages.</p>
+      <p>Each project ships with black-box tests that talk to the running server the same way the course autograder does.</p>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <div>
+      <p>Course projects for ROB 511, following the <a href="https://autorob.org/">AutoRob</a> curriculum.</p>
+    </div>
+  </footer>
 </body>
 </html>
