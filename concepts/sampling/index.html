@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Why grids fail in many dimensions, and how RRT and RRT-Connect explore with random samples." />
+  <title>Sampling-based planning · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1">Messages and search</a></li>
+        <li><a href="../../#part-2">Dynamics and control</a></li>
+        <li><a href="../../#part-3">Kinematics</a></li>
+        <li><a href="../../#part-4" aria-current="true">Motion planning</a></li>
+        <li><a href="../../#part-5">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 9 of 10</span><a href="../../#part-4">Part 4: Motion planning</a></p>
+    <h1>Sampling-based planning</h1>
+    <p class="lead">A grid search like A* slows down exponentially as dimensions are added. Sampling planners skip the grid entirely and explore configuration space with random samples instead.</p>
+
+    <div class="prose">
+      <h2>Why grids stop working</h2>
+      <p>A grid with 100 values per joint has 10,000 cells for a two-joint arm. For a six-joint arm it has 10<sup>12</sup>, far too many to store, let alone search. Yet most of those cells are never relevant to a particular start and goal. Sampling planners only look at the configurations they actually try.</p>
+
+      <h2>Rapidly-exploring random trees</h2>
+      <p>An RRT grows a tree from the start. Each iteration picks a random configuration, finds the tree vertex nearest to it, and takes one step of fixed length from that vertex toward it. If the step is collision-free, its end becomes a new vertex.</p>
+      <p>Random samples land most often in the largest unexplored regions, so the tree is pulled outward into open space. Wherever it is, the tree keeps reaching toward the places it has not been. That bias is what makes it "rapidly exploring".</p>
+
+      <h2>RRT-Connect: two trees that meet</h2>
+      <p>RRT-Connect grows one tree from the start and one from the goal. One tree takes a single step toward a random sample. If that works, the other tree tries to reach the new vertex with as many steps as it can, stopping only at an obstacle. Then the trees swap roles.</p>
+    </div>
+    <pre><code>repeat max_iterations times:
+  q_rand ← random sample
+  if EXTEND(T_a, q_rand) adds q_new:
+    if CONNECT(T_b, q_new) reaches q_new:
+      return start → … → q_new → … → goal
+  swap T_a and T_b
+report failure</code></pre>
+    <div class="prose">
+      <p>The greedy connect step is what makes it fast. In open space the trees meet in a few iterations, and a narrow gap only needs to be found from one side for the other tree to rush through it.</p>
+
+      <h2>What it promises</h2>
+      <ul>
+        <li><strong>Probabilistically complete.</strong> If a path exists, the chance of finding it goes to one as the iterations grow.</li>
+        <li><strong>Cannot prove there is no path.</strong> A planner has to stop somewhere, so it runs within an iteration budget and then reports failure honestly.</li>
+        <li><strong>Not optimal.</strong> The path follows random steps, so it zigzags. Shortcutting can straighten it afterward when that matters.</li>
+      </ul>
+
+      <h2>From a tree path to a trajectory</h2>
+      <p>The tree's path is a list of vertices one step apart, which is too coarse for a robot controller to follow. Filling in poses between them, so that no joint moves more than a small amount between neighbouring points, turns it into a trajectory. Each new point lies on a move the planner already checked at a fine spacing, so filling in needs no new search.</p>
+    </div>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p>In <a href="../../project5/">Project 5</a>, the two trees meet after 108 iterations in a 2-D world with a narrow gap, and after 446 iterations for a two-joint arm among three spheres. A collision checker written separately for the tests re-checks every point the planner returns.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../../concepts/configuration-space/"><span class="k">Previous</span><span class="v">Configuration space</span></a>
+      <a class="next" href="../../project5/"><span class="k">Next</span><span class="v">Project 5: RRT-Connect planner</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

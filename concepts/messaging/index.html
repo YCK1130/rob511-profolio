@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="How separate programs share one robot through topics and services, how my broker works, and what broke along the way." />
+  <title>Nodes and messages · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1" aria-current="true">Messages and search</a></li>
+        <li><a href="../../#part-2">Dynamics and control</a></li>
+        <li><a href="../../#part-3">Kinematics</a></li>
+        <li><a href="../../#part-4">Motion planning</a></li>
+        <li><a href="../../#part-5">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 1 of 10</span><a href="../../#part-1">Part 1: Messages and search</a></p>
+    <h1>Nodes that talk through messages</h1>
+    <p class="lead">A robot program is easier to build, test and replace when it is split into small programs that share nothing but messages. Every project on this site runs on one message system that I wrote from scratch. This page covers how it works, why it is shaped this way, and what broke along the way.</p>
+
+    <div class="prose">
+      <h2>Why split a robot into nodes</h2>
+      <p>A node is a separate program with one job: publish a map, plan a path, simulate an arm, talk to a motor driver. Nodes never call each other's functions. They exchange messages through a broker, so each node only needs to know the names and shapes of the messages it uses.</p>
+      <ul>
+        <li><strong>A crash stays local.</strong> If the planner dies, the broker withdraws everything it owned, and the other nodes keep running.</li>
+        <li><strong>Any node can be swapped.</strong> In the last project, the simulated joint states are replaced by a real arm's, and the 3-D viewer does not change at all.</li>
+        <li><strong>Every node can be tested from outside.</strong> A test connects to the broker exactly the way a real client does.</li>
+      </ul>
+      <p>This is the model ROS uses. My broker speaks a small subset of the rosbridge protocol, so the vocabulary is the same: nodes, topics, services.</p>
+
+      <h2>Two ways to talk</h2>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 960 250" role="img" aria-label="Left: a publisher sends one message to the broker, which copies it to three subscribers. Right: a caller sends a request through the broker to one provider, and the reply comes back the same way.">
+        <defs>
+          <marker id="arrow-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b655d" /></marker>
+        </defs>
+        <path d="M480 20V230" stroke="#e4dfd8" stroke-width="1.5" />
+        <g fill="none" stroke="#6b655d" stroke-width="1.5" marker-end="url(#arrow-t)">
+          <path d="M130 135H188" />
+          <path d="M290 135L343 92" />
+          <path d="M290 135H343" />
+          <path d="M290 135L343 178" />
+          <path d="M630 124H683" />
+          <path d="M785 124H838" />
+          <path d="M838 148H787" />
+          <path d="M683 148H632" />
+        </g>
+        <g fill="#ffffff" stroke="#1c1a17" stroke-width="1.5">
+          <rect x="20" y="110" width="110" height="50" rx="8" />
+          <rect x="345" y="70" width="105" height="40" rx="8" />
+          <rect x="345" y="115" width="105" height="40" rx="8" />
+          <rect x="345" y="160" width="105" height="40" rx="8" />
+          <rect x="520" y="110" width="110" height="50" rx="8" />
+          <rect x="840" y="110" width="110" height="50" rx="8" />
+        </g>
+        <g fill="#f7f5f2" stroke="#f26b1d" stroke-width="2.5">
+          <rect x="190" y="110" width="100" height="50" rx="8" />
+          <rect x="685" y="110" width="100" height="50" rx="8" />
+        </g>
+        <g font-size="16" fill="#1c1a17">
+          <text x="20" y="34" font-weight="650">Topic</text>
+          <text x="520" y="34" font-weight="650">Service</text>
+        </g>
+        <g font-size="14" fill="#6b655d">
+          <text x="20" y="56">one message, copied to every subscriber</text>
+          <text x="520" y="56">one request, one provider, one reply</text>
+        </g>
+        <g font-size="15" fill="#1c1a17" text-anchor="middle">
+          <text x="75" y="140">publisher</text>
+          <text x="240" y="140">broker</text>
+          <text x="397" y="95">subscriber</text>
+          <text x="397" y="140">subscriber</text>
+          <text x="397" y="185">subscriber</text>
+          <text x="575" y="140">caller</text>
+          <text x="735" y="140">broker</text>
+          <text x="895" y="140">provider</text>
+        </g>
+        <g font-size="15" fill="#6b655d" font-family="JetBrains Mono, monospace" text-anchor="middle">
+          <text x="240" y="232">publish /joint_states</text>
+          <text x="735" y="232">call_service /plan_path</text>
+        </g>
+      </svg>
+    </figure>
+    <div class="prose">
+      <p>A <strong>topic</strong> is a named stream. A publisher sends a message on <code>/joint_states</code>, and the broker copies it to every current subscriber. The publisher does not know who is listening, and a subscriber that joins late gets nothing from before it joined. Topics suit data that keeps flowing: joint states, poses, maps.</p>
+      <p>A <strong>service</strong> is a named function. A client sends <code>call_service</code> with an id and arguments, one provider computes the answer, and the reply comes back carrying the same id. Services suit questions with one answer: plan this path, take this IK step.</p>
+
+      <h2>One JSON object per line</h2>
+      <p>Every message is a single JSON object on one line, sent over a plain TCP connection to port 9095. A newline ends each message, and JSON escapes any newline inside a string, so splitting the stream into messages needs no length headers. Anything that can open a socket can join in, even <code>nc</code> typed by hand.</p>
+    </div>
+    <pre><code>→ {"op":"subscribe","topic":"/path","type":"nav_msgs/Path","id":"s1"}
+← {"op":"status","level":"info","msg":"subscribed to /path","id":"s1"}
+→ {"op":"call_service","service":"/plan_path","id":"c7","args":{"start":…,"goal":…}}
+← {"op":"publish","topic":"/path","msg":{"poses":[…]}}
+← {"op":"service_response","service":"/plan_path","id":"c7","result":true,"values":{…}}</code></pre>
+    <p class="caption">A client's view of one planning request. Arrows show direction: → is sent to the broker, ← is received. Other traffic, like the <code>/path</code> publish here, may arrive before the reply.</p>
+    <div class="prose">
+      <p>The whole protocol is a handful of operations. Topics use <code>advertise</code>, <code>publish</code>, <code>subscribe</code> and their opposites. Services use <code>advertise_service</code>, <code>call_service</code> and <code>service_response</code>. The broker answers with <code>status</code> messages for acknowledgements and errors. Later projects added <code>register_node</code>, <code>heartbeat</code> and <code>shutdown_node</code> for node lifetimes.</p>
+
+      <h2>Inside the broker</h2>
+      <p>Each connection gets its own thread, which reads one line at a time and acts on it. All shared state lives in one table behind a lock: subscribers by topic, which connection advertised which topic, which connection provides each service, calls waiting for a reply, and live node leases.</p>
+      <p>Each connection also has its own write lock. When two threads deliver to the same subscriber at once, each one holds that lock for a whole line, so two messages can never interleave into one broken line.</p>
+      <p>Everything belongs to a connection. Subscriptions, advertisements and services are owned by the connection that made them, and when it closes, the broker withdraws all of them. A node needs no cleanup code, and a crashed node leaves nothing behind.</p>
+      <p>Errors stay with the connection that caused them. Malformed JSON, an unknown operation, or a publish on a topic the connection never advertised gets an error <code>status</code> back to that connection only. The broker and every other connection carry on.</p>
+
+      <h2>Forwarding a service call</h2>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 960 320" role="img" aria-label="Sequence: the caller sends call_service with id c7 to the broker. The broker forwards it to the provider with its own id 41. The provider replies with id 41. The broker returns the reply to the caller with id c7.">
+        <defs>
+          <marker id="arrow-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c1a17" /></marker>
+        </defs>
+        <g stroke="#e4dfd8" stroke-width="1.5" stroke-dasharray="4 4">
+          <path d="M140 64V310" />
+          <path d="M480 64V310" />
+          <path d="M820 64V310" />
+        </g>
+        <g fill="#ffffff" stroke="#1c1a17" stroke-width="1.5">
+          <rect x="60" y="20" width="160" height="44" rx="8" />
+          <rect x="740" y="20" width="160" height="44" rx="8" />
+        </g>
+        <rect x="400" y="20" width="160" height="44" rx="8" fill="#f7f5f2" stroke="#f26b1d" stroke-width="2.5" />
+        <g font-size="16" fill="#1c1a17" text-anchor="middle">
+          <text x="140" y="48" font-size="18">caller</text>
+          <text x="480" y="48" font-size="18">broker</text>
+          <text x="820" y="48" font-size="18">provider</text>
+        </g>
+        <g fill="none" stroke="#1c1a17" stroke-width="1.5" marker-end="url(#arrow-s)">
+          <path d="M140 110H476" />
+          <path d="M480 165H816" />
+          <path d="M820 220H484" />
+          <path d="M480 275H144" />
+        </g>
+        <g font-size="17" font-family="JetBrains Mono, monospace" text-anchor="middle">
+          <text x="310" y="100" fill="#1c1a17">call_service id "c7"</text>
+          <text x="650" y="155" fill="#b5470b">call_service id "41"</text>
+          <text x="650" y="210" fill="#b5470b">service_response id "41"</text>
+          <text x="310" y="265" fill="#1c1a17">service_response id "c7"</text>
+        </g>
+      </svg>
+    </figure>
+    <div class="prose">
+      <p>Callers choose their own ids, so two callers can easily both use <code>"1"</code>. The broker therefore never passes a caller's id on. It mints its own id for each forwarded call, remembers which caller and which provider connection it belongs to, and puts the caller's id back on the reply.</p>
+      <p>Each forwarded call waits on its own thread, so a slow provider only holds up its own callers. If the provider is missing, times out or disconnects, the caller still gets a reply with its own id and <code>result: false</code>, never silence.</p>
+
+      <h2>Knowing when a node is gone</h2>
+      <p>A closed socket is easy to notice. A node that hangs with its socket still open is not. So a node registers with a heartbeat timeout and sends a heartbeat every two thirds of that time. The broker checks every lease every 50 ms. When a lease runs out, the broker disconnects that node, tells its subscribers with a <code>node_disconnect</code> message that names the topics it published, and fails any call waiting on it at once instead of at its timeout.</p>
+      <p>When it registers, a node also says how long its services may take. A planner can ask for more time than a quick lookup without making every failure slow.</p>
+
+      <h2>State that outlives a message</h2>
+      <p>Topics have no memory, so a node that starts after the robot description was published would never see it. Long-lived values like the URDF robot description live in a parameter server node instead. Each update increases the value's version number. Nodes that depend on it poll every 100 ms and rebuild only when the version changes, and replies report which version they were computed for.</p>
+
+      <h2>What went wrong, and what I changed</h2>
+      <p>Most of these problems showed up in tests that run many real clients against the broker at once, or in black-box tests that talk to it from outside.</p>
+    </div>
+
+    <section class="pitfall">
+      <h3>One lock around everything</h3>
+      <dl>
+        <dt>Symptom</dt><dd>Under load, cheap heap service calls and plain publishes stalled behind a slow A* search on another connection.</dd>
+        <dt>Cause</dt><dd>Planning calls ran while holding the broker-wide lock, because they needed the map. The same lock guarded the subscriber table, so a long search blocked everyone.</dd>
+        <dt>Fix</dt><dd>The map is copied under a brief lock, and the lock is released before any search starts. A stress test now runs 12 planners at once on 150 × 150 grids while a probe checks that heap calls stay fast.</dd>
+      </dl>
+    </section>
+
+    <section class="pitfall">
+      <h3>A service nobody else could offer</h3>
+      <dl>
+        <dt>Symptom</dt><dd>A test client advertised its own <code>/echo</code> service, and a second client called it. No reply arrived within the test's 1.5 s deadline.</dd>
+        <dt>Cause</dt><dd>The first broker only knew its own built-in services. It accepted <code>advertise_service</code> and then ignored it.</dd>
+        <dt>Fix</dt><dd>Generic forwarding, as described above. Later the built-in services moved out into ordinary nodes, so the broker now only routes.</dd>
+      </dl>
+    </section>
+
+    <section class="pitfall">
+      <h3>Replies from the wrong connection</h3>
+      <dl>
+        <dt>Symptom</dt><dd>Any connection could complete another client's call by sending a <code>service_response</code> with a guessed id.</dd>
+        <dt>Cause</dt><dd>Replies were matched by id alone, and the broker's ids are small counting numbers.</dd>
+        <dt>Fix</dt><dd>Each pending call records the connection it was forwarded to. A reply from any other connection is dropped.</dd>
+      </dl>
+    </section>
+
+    <section class="pitfall">
+      <h3>Waiting longer than the caller</h3>
+      <dl>
+        <dt>Symptom</dt><dd>When a provider never answered, the caller gave up before the broker did, so it never saw the clean failure reply.</dd>
+        <dt>Cause</dt><dd>Forwarded calls waited 5 s. Clients typically wait about 1.5 s.</dd>
+        <dt>Fix</dt><dd>The default wait dropped to 800 ms, and nodes that need longer declare their own service timeout when they register.</dd>
+      </dl>
+    </section>
+
+    <section class="pitfall">
+      <h3>Two maps at the same moment</h3>
+      <dl>
+        <dt>Symptom</dt><dd>With two clients publishing different maps at nearly the same time, 10 of 300 plans failed, because a client planned on the other client's map.</dd>
+        <dt>Cause</dt><dd>There is one shared <code>/map</code> topic, and the last publish wins.</dd>
+        <dt>Fix</dt><dd>I first added private map sessions keyed by the message id. That removed the failures, but ROS has no such feature, and it complicated every client. I reverted it and kept the ROS rule: one shared map, last publish wins. Matching what people already expect was worth more than hiding a race that only appears with two map publishers.</dd>
+      </dl>
+    </section>
+
+    <section class="pitfall">
+      <h3>Dropping a node because it was busy</h3>
+      <dl>
+        <dt>Symptom</dt><dd>A node busy with a long service call can send its heartbeat late, and the broker could expire it in the middle of the very call it was answering.</dd>
+        <dt>Cause</dt><dd>Heartbeats share the node's single connection with its replies.</dd>
+        <dt>Fix</dt><dd>The broker never expires a node while a call to it is outstanding, and any reply from a node counts as a heartbeat.</dd>
+      </dl>
+    </section>
+
+    <section class="pitfall">
+      <h3>Nodes that start before the broker</h3>
+      <dl>
+        <dt>Symptom</dt><dd><code>make run</code> starts the broker and every node at the same moment, and a node that won the race found nothing listening.</dd>
+        <dt>Fix</dt><dd>Nodes retry the connection every 10 ms until the broker is up, then register.</dd>
+      </dl>
+    </section>
+
+    <section class="pitfall">
+      <h3>Large messages</h3>
+      <dl>
+        <dt>Symptom</dt><dd>A 500 × 500 map is a single line of hundreds of kilobytes. In the Python version of the runtime, one plan on it took 7.9 s.</dd>
+        <dt>Cause</dt><dd>Most of the time went into encoding JSON, including publishes that no one had subscribed to.</dd>
+        <dt>Fix</dt><dd>Lines are read whole with no fixed buffer, so a big map is never cut in half. Messages with no subscribers are not encoded at all, and fast standard encoders are used where they give identical output. The same plan now takes 1.8 s.</dd>
+      </dl>
+    </section>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p><a href="../../project1/">Project 1</a> builds the broker and runs an A* planner on it. Every later project runs on the same broker, and <a href="../../project6/">Project 6</a> connects it to real robots.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a class="next" href="../../concepts/search/"><span class="k">Next</span><span class="v">Searching a grid</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

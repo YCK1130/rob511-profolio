@@ -5,41 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
-  <title>Forward kinematics · Robotics, step by step</title>
+  <meta name="description" content="A URDF reader and forward kinematics runtime driving two arms through a dance." />
+  <title>Project 3: Forward kinematics · Robotics, step by step</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Projects">
+    <nav aria-label="Parts">
       <a class="home" href="../">Robotics, step by step</a>
       <ol>
-        <li><a href="../project1/">Path planning</a></li>
-        <li><a href="../project2/">Pendularm</a></li>
-        <li><a href="../project3/" aria-current="page">Forward kinematics</a></li>
-        <li><a href="../project4/">Inverse kinematics</a></li>
-        <li><a href="../project5/">Motion planning</a></li>
-        <li><a href="../project6/">Real robots</a></li>
+        <li><a href="../#part-1">Messages and search</a></li>
+        <li><a href="../#part-2">Dynamics and control</a></li>
+        <li><a href="../#part-3" aria-current="true">Kinematics</a></li>
+        <li><a href="../#part-4">Motion planning</a></li>
+        <li><a href="../#part-5">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
+    <p class="where"><span class="kind project">Project 3</span><a href="../#part-3">Part 3: Kinematics</a></p>
     <h1>Forward kinematics: two arms dancing</h1>
-    <p class="lead">A forward kinematics runtime, written in Rust, drives two robot arms through a finite-state-machine choreography set to music.</p>
+    <p class="lead">A forward kinematics runtime reads a robot description, then drives two robot arms through a choreography set to music. Everything on screen is placed by the runtime's own transforms.</p>
+
+    <aside class="builds-on">
+      <h2>Ideas tested here</h2>
+      <ul>
+        <li><a href="../concepts/transforms/">Rigid transforms</a>: URDF joints, homogeneous transforms and a walk over the kinematic tree</li>
+        <li><a href="../concepts/messaging/">Nodes and messages</a>: joint states and link poses flow between separate nodes, and the robot description lives in a parameter server</li>
+      </ul>
+    </aside>
 
     <ul class="facts">
-      <li><span class="k">Language</span><span class="v">Rust and Python</span></li>
-      <li><span class="k">Robot</span><span class="v">34 links, 18 joints</span></li>
+      <li><span class="k">Links</span><span class="v">34</span></li>
+      <li><span class="k">Movable joints</span><span class="v">18</span></li>
       <li><span class="k">Joint states</span><span class="v">30 Hz</span></li>
-      <li><span class="k">Viewer</span><span class="v">three.js</span></li>
+      <li><span class="k">Keyframes</span><span class="v">10</span></li>
     </ul>
 
     <figure class="demo">
       <video controls preload="metadata" poster="poster.jpg" playsinline>
-      <source src="demo.mp4" type="video/mp4" />
-      Your browser cannot play this video. <a href="demo.mp4">Download it</a> instead.
-    </video>
+        <source src="demo.mp4" type="video/mp4" />
+        Your browser cannot play this video. <a href="demo.mp4">Download it</a> instead.
+      </video>
       <div class="demo-bar">
         <a class="button" href="live/">Watch it live in your browser</a>
         <span class="muted">The live version replays recorded link poses with three.js. Click it to turn the sound on.</span>
@@ -48,39 +57,47 @@
     <p class="caption">Two ViperX 300 S arms performing the choreography. Every link pose comes from the runtime's <code>/xform_world</code> topic.</p>
 
     <div class="prose">
-    <h2>The robot</h2>
-    <p>The robot is a two-arm setup in the style of ALOHA: two Trossen ViperX 300 S arms mounted side by side at the back of a table, both facing forward like a person's two arms. Each arm has six revolute joints (waist, shoulder, elbow, forearm roll, wrist angle, wrist rotate) and a gripper with two prismatic fingers.</p>
-    <p>I wrote the description as plain URDF, transcribing each arm's links, joint origins, axes, limits, and visual meshes from Trossen's published <code>vx300s</code> description. The result has 34 links and 18 movable joints. My runtime parses it from scratch, without a URDF or kinematics library.</p>
+      <h2>The robot</h2>
+      <p>The robot is a two-arm setup in the style of ALOHA: two Trossen ViperX 300 S arms mounted side by side at the back of a table, both facing forward like a person's two arms. Each arm has six revolute joints (waist, shoulder, elbow, forearm roll, wrist angle, wrist rotate) and a gripper with two prismatic fingers.</p>
+      <p>I wrote the description as plain URDF, transcribing each arm's links, joint origins, axes, limits and visual meshes from Trossen's published <code>vx300s</code> description. The result has 34 links and 18 movable joints. My runtime parses it from scratch, without a URDF or kinematics library.</p>
 
-    <h2>The choreography</h2>
-    <p>The dance is ten keyframes spread over a ten-second clip of the song. Each keyframe is a full pose: an angle for every joint of both arms.</p>
-    <ul>
-      <li>Each keyframe becomes one state of the finite state machine. A state's target is its pose, and every state has a transition to every other state.</li>
-      <li>At each keyframe's time in the song, the FSM takes the transition to that keyframe's state and publishes the pose on <code>/joint_trajectory</code>.</li>
-      <li>The <code>joint_state_publisher</code> servos each joint toward its target, clamped to the joint limits, and publishes <code>/joint_states</code> at 30 Hz. That servo produces the smooth motion between keyframes.</li>
-    </ul>
-    <p>I made the poses in my own viewer by dragging the arms: dragging moves a gripper with a small inverse kinematics solver, and holding Shift turns a single joint. Either way the angles go to the runtime, so the pose on screen is always the runtime's own forward kinematics.</p>
-
-    <h2>How it is drawn</h2>
-    <p>The drawing is done by a separate three.js page that is an external client of the runtime, not part of it.</p>
-    <ul>
-      <li><code>robot_state_publisher</code> computes each joint's transform as <code>T_origin · T_motion(q)</code> and publishes them on <code>/tf</code>.</li>
-      <li><code>robot_world_state_publisher</code> chains those transforms into a world pose for every link and publishes it on <code>/xform_world</code> as a column-major 4×4 matrix.</li>
-      <li>The page connects through a small bridge that relays the runtime's TCP/JSON protocol to a WebSocket, since a browser cannot open a raw TCP socket.</li>
-      <li>For each link, the page loads the matrix with <code>Matrix4.fromArray</code> and places the link's STL mesh at its URDF visual origin. A single −90° rotation about X converts the robot's z-up frame to three.js's y-up frame.</li>
-    </ul>
-    <p>The live version above uses the same drawing code. It replays link poses that I recorded from <code>/xform_world</code> while the runtime ran the choreography, so it works as a static page.</p>
+      <h2>How it is built</h2>
     </div>
 
-    <nav class="pager" aria-label="Other projects">
-      <a href="../project2/"><span class="k">Previous</span><span class="v">Pendularm</span></a>
-      <a class="next" href="../project4/"><span class="k">Next</span><span class="v">Inverse kinematics</span></a>
+    <section class="algo">
+      <h3>From joint angles to link poses</h3>
+      <ul>
+        <li><code>joint_state_publisher</code> servos each joint toward its target, clamped to the joint limits, and publishes <code>/joint_states</code> at 30 Hz.</li>
+        <li><code>robot_state_publisher</code> computes each joint's transform as <math><msub><mi>T</mi><mtext>origin</mtext></msub><msub><mi>T</mi><mtext>motion</mtext></msub><mo>(</mo><mi>q</mi><mo>)</mo></math> and publishes them on <code>/tf</code>.</li>
+        <li><code>robot_world_state_publisher</code> chains those transforms down the tree into a world pose for every link, and publishes them on <code>/xform_world</code> as column-major 4 × 4 matrices.</li>
+      </ul>
+      <p>The robot description is stored in the parameter server, so swapping the robot needs no restart: each node sees the new version within a fraction of a second and rebuilds.</p>
+    </section>
+
+    <section class="algo">
+      <h3>The choreography</h3>
+      <p>The dance is ten keyframes spread over a ten-second clip of the song. Each keyframe is a full pose, with an angle for every joint of both arms, and becomes one state of a finite state machine. At each keyframe's time in the song, the machine moves to that state and publishes the pose on <code>/joint_trajectory</code>. The joint servo produces the smooth motion between keyframes.</p>
+      <p>I made the poses in my own viewer by dragging the arms. Dragging moves a gripper with a small inverse kinematics solver, and holding Shift turns a single joint. Either way the angles go to the runtime, so the pose on screen is always the runtime's own forward kinematics.</p>
+    </section>
+
+    <section class="algo">
+      <h3>A viewer that does no kinematics</h3>
+      <p>The drawing is done by a separate three.js page that is an outside client of the runtime. It connects through a small bridge that relays the runtime's TCP protocol to a WebSocket, since a browser cannot open a raw TCP socket. For each link it loads the matrix from <code>/xform_world</code> and places the link's mesh at its URDF visual origin. One −90° rotation about <math><mi>x</mi></math> converts the robot's <math><mi>z</mi></math>-up frame to three.js's <math><mi>y</mi></math>-up frame.</p>
+    </section>
+
+    <div class="prose">
+      <h2>Did it work?</h2>
+      <p>The viewer has no joint model at all, so if any transform were wrong, a link would visibly detach or point the wrong way. Across the whole dance, all 34 links of both arms stay attached and move as one robot. The live version above uses the same drawing code on link poses recorded from <code>/xform_world</code>, so it runs as a static page.</p>
+    </div>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../concepts/transforms/"><span class="k">Previous</span><span class="v">Rigid transforms</span></a>
+      <a class="next" href="../concepts/inverse-kinematics/"><span class="k">Next</span><span class="v">Inverse kinematics</span></a>
     </nav>
   </main>
 
   <footer class="site-footer">
-    <div><p>ViperX 300 S description and meshes © Trossen Robotics, BSD 3-Clause.
-      Music: Rick Astley – Never Gonna Give You Up (Official Video), YouTube.</p></div>
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
   </footer>
 </body>
 </html>

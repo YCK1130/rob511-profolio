@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Why a PD controller sags under gravity, and how the integral term and anti-windup fix it." />
+  <title>Feedback control · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1">Messages and search</a></li>
+        <li><a href="../../#part-2" aria-current="true">Dynamics and control</a></li>
+        <li><a href="../../#part-3">Kinematics</a></li>
+        <li><a href="../../#part-4">Motion planning</a></li>
+        <li><a href="../../#part-5">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 5 of 10</span><a href="../../#part-2">Part 2: Dynamics and control</a></p>
+    <h1>Feedback control</h1>
+    <p class="lead">A motor applies torque, but it has no idea where the arm is. A feedback controller closes the loop: measure the joint, compare it with the target, and set the torque from the difference.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 960 210" role="img" aria-label="Feedback loop. The target angle minus the measured angle gives the error e. The PID controller turns e into a torque tau. The arm, also pulled by gravity, responds with a new angle q, which is measured and fed back.">
+        <defs>
+          <marker id="arrow-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c1a17" /></marker>
+        </defs>
+        <g fill="none" stroke="#1c1a17" stroke-width="1.5" marker-end="url(#arrow-c)">
+          <path d="M110 100H200" />
+          <path d="M238 100H318" />
+          <path d="M478 100H558" />
+          <path d="M718 100H858" />
+          <path d="M638 22V68" />
+          <path d="M790 100V175H219V120" />
+        </g>
+        <circle cx="219" cy="100" r="19" fill="#ffffff" stroke="#1c1a17" stroke-width="1.5" />
+        <rect x="320" y="70" width="158" height="60" rx="8" fill="#ffffff" stroke="#f26b1d" stroke-width="2.5" />
+        <rect x="560" y="70" width="158" height="60" rx="8" fill="#f7f5f2" stroke="#1c1a17" stroke-width="1.5" />
+        <g font-size="20" fill="#1c1a17" text-anchor="middle">
+          <text x="219" y="106">Σ</text>
+          <text x="399" y="106">PID</text>
+          <text x="639" y="106">arm</text>
+          <text x="60" y="106">target q*</text>
+          <text x="898" y="106">q</text>
+          <text x="278" y="90">e</text>
+          <text x="518" y="90">τ</text>
+          <text x="196" y="88">+</text>
+          <text x="236" y="140">−</text>
+        </g>
+        <g font-size="17" fill="#6b655d" text-anchor="middle">
+          <text x="638" y="16">gravity</text>
+          <text x="505" y="196">measured angle</text>
+        </g>
+      </svg>
+    </figure>
+
+    <div class="prose">
+      <h2>Three terms, three jobs</h2>
+      <p>For each joint, a PID controller sets the torque from the error <math><mi>e</mi><mo>=</mo><msup><mi>q</mi><mo>*</mo></msup><mo>−</mo><mi>q</mi></math>:</p>
+      <math display="block"><mi>τ</mi><mo>=</mo><msub><mi>K</mi><mi>p</mi></msub><mi>e</mi><mo>+</mo><msub><mi>K</mi><mi>i</mi></msub><mo>∫</mo><mi>e</mi><mspace width="0.17em" /><mi>d</mi><mi>t</mi><mo>+</mo><msub><mi>K</mi><mi>d</mi></msub><mover><mi>e</mi><mo>˙</mo></mover></math>
+      <ul>
+        <li><strong>Proportional</strong> pulls toward the target like a spring. On its own, a frictionless arm would oscillate around the target forever.</li>
+        <li><strong>Derivative</strong> resists motion like a damper, so the oscillation dies out. Computing it as the commanded velocity minus the measured velocity, <math><msup><mover><mi>q</mi><mo>˙</mo></mover><mo>*</mo></msup><mo>−</mo><mover><mi>q</mi><mo>˙</mo></mover></math>, avoids a huge spike when the target jumps.</li>
+        <li><strong>Integral</strong> remembers error that has lasted, and keeps pushing until it is gone.</li>
+      </ul>
+
+      <h2>Why gravity needs the integral term</h2>
+      <p>To hold a pose, the controller must supply the gravity torque <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>. With only P and D, the arm settles where it is not moving, so the derivative term is zero and the spring alone must carry the load:</p>
+      <math display="block"><msub><mi>K</mi><mi>p</mi></msub><msub><mi>e</mi><mtext>ss</mtext></msub><mo>=</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo><mspace width="1em" /><mo>⟹</mo><mspace width="1em" /><msub><mi>e</mi><mtext>ss</mtext></msub><mo>=</mo><mfrac><mrow><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></mrow><msub><mi>K</mi><mi>p</mi></msub></mfrac></math>
+      <p>The arm sags short of the target, and only a very stiff spring can make the gap small. The integral term grows for as long as any error remains, so it settles only once it supplies <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by itself, which leaves zero error.</p>
+
+      <h2>Windup</h2>
+      <p>The integral has a weakness. If the arm cannot move, because the motor is at its torque limit or the arm is held back, the integral keeps growing. When the arm is released, all that stored effort comes out as a large overshoot. Three common guards against it:</p>
+      <ul>
+        <li>Clamp the integral to a fixed range.</li>
+        <li>Freeze it while the output is saturated and the error would push further into the limit.</li>
+        <li>Reset it whenever the controller is switched on or the target is reset.</li>
+      </ul>
+      <p>Tuning matters too. The integral acts on a time scale of roughly <math><msub><mi>K</mi><mi>p</mi></msub><mo>/</mo><msub><mi>K</mi><mi>i</mi></msub></math>. When <math><msub><mi>K</mi><mi>i</mi></msub></math> is too small for its <math><msub><mi>K</mi><mi>p</mi></msub></math>, the error left over after a move takes seconds to bleed away, and the arm creeps the last few centimetres.</p>
+    </div>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p>In <a href="../../project2/">Project 2</a>, the same arm is run twice with the same gains, with and without the integral term. With PD only, joint 1 stops at 0.986 rad instead of 1.2 rad. With PID it settles at 1.200 rad.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../../concepts/integration/"><span class="k">Previous</span><span class="v">Numerical integration</span></a>
+      <a class="next" href="../../project2/"><span class="k">Next</span><span class="v">Project 2: Pendularm</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

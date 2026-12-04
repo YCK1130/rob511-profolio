@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="From kinetic and potential energy to the manipulator equation, and how to solve it for acceleration." />
+  <title>Equations of motion · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1">Messages and search</a></li>
+        <li><a href="../../#part-2" aria-current="true">Dynamics and control</a></li>
+        <li><a href="../../#part-3">Kinematics</a></li>
+        <li><a href="../../#part-4">Motion planning</a></li>
+        <li><a href="../../#part-5">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 3 of 10</span><a href="../../#part-2">Part 2: Dynamics and control</a></p>
+    <h1>Equations of motion</h1>
+    <p class="lead">To simulate an arm, you need to know how it accelerates under the torques at its joints. The Lagrangian method gets that from two things that are easy to write down: kinetic energy and potential energy.</p>
+
+    <div class="prose">
+      <h2>One link first</h2>
+      <p>Take a single uniform rod of mass <math><mi>m</mi></math> and length <math><mi>l</mi></math>, hanging from a motor at one end. Its angle from straight down is <math><mi>θ</mi></math>, and the motor applies a torque <math><mi>τ</mi></math>.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="350 8 500 245" role="img" aria-label="A rod hanging from a pivot, swung out by angle theta from the dashed vertical line. Its centre of mass is halfway along, with gravity m g pulling straight down. The motor torque tau acts at the pivot.">
+        <defs>
+          <marker id="arrow-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c1a17" /></marker>
+        </defs>
+        <path d="M440 40V240" stroke="#6b655d" stroke-width="1.5" stroke-dasharray="6 6" />
+        <path d="M440 40L554.7 203.8" stroke="#3a3631" stroke-width="12" stroke-linecap="round" />
+        <path d="M440 100A60 60 0 0 0 474.4 89.1" fill="none" stroke="#f26b1d" stroke-width="2.5" />
+        <path d="M416 56A28 28 0 0 0 464 56" fill="none" stroke="#1c1a17" stroke-width="1.5" marker-end="url(#arrow-d)" />
+        <path d="M497.4 121.9V196" stroke="#1c1a17" stroke-width="1.5" marker-end="url(#arrow-d)" />
+        <circle cx="440" cy="40" r="9" fill="#ffffff" stroke="#1c1a17" stroke-width="2" />
+        <circle cx="497.4" cy="121.9" r="6" fill="#f26b1d" stroke="#ffffff" stroke-width="2" />
+        <g font-size="19" fill="#1c1a17">
+          <text x="458" y="124">θ</text>
+          <text x="396" y="36">τ</text>
+          <text x="508" y="194">mg</text>
+          <text x="520" y="116">centre of mass, l/2 from the pivot</text>
+          <text x="568" y="212">length l</text>
+        </g>
+      </svg>
+    </figure>
+    <div class="prose">
+      <p>Its moment of inertia about the pivot is <math><mfrac><mn>1</mn><mn>3</mn></mfrac><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup></math>, and its centre of mass sits <math><mfrac><mi>l</mi><mn>2</mn></mfrac></math> from the pivot. So</p>
+      <math display="block"><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>·</mo><mfrac><mn>1</mn><mn>3</mn></mfrac><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup><msup><mover><mi>θ</mi><mo>˙</mo></mover><mn>2</mn></msup><mspace width="2em" /><mi>V</mi><mo>=</mo><mo>−</mo><mi>m</mi><mi>g</mi><mfrac><mi>l</mi><mn>2</mn></mfrac><mi>cos</mi><mi>θ</mi></math>
+      <p>The Lagrangian is <math><mi>L</mi><mo>=</mo><mi>T</mi><mo>−</mo><mi>V</mi></math>, and the Euler-Lagrange equation turns it into a law of motion:</p>
+      <math display="block"><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mfrac><mrow><mo>∂</mo><mi>L</mi></mrow><mrow><mo>∂</mo><mover><mi>θ</mi><mo>˙</mo></mover></mrow></mfrac><mo>−</mo><mfrac><mrow><mo>∂</mo><mi>L</mi></mrow><mrow><mo>∂</mo><mi>θ</mi></mrow></mfrac><mo>=</mo><mi>τ</mi><mspace width="1em" /><mo>⟹</mo><mspace width="1em" /><mfrac><mn>1</mn><mn>3</mn></mfrac><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup><mover><mi>θ</mi><mo>¨</mo></mover><mo>+</mo><mi>m</mi><mi>g</mi><mfrac><mi>l</mi><mn>2</mn></mfrac><mi>sin</mi><mi>θ</mi><mo>=</mo><mi>τ</mi></math>
+      <p>The first term is inertia. The second is gravity, pulling the rod back toward straight down.</p>
+
+      <h2>Many links: the manipulator equation</h2>
+      <p>With more links, the same recipe gives one equation per joint. Stacked into vectors, they always take the same shape:</p>
+      <math display="block"><mi>M</mi><mo>(</mo><mi>q</mi><mo>)</mo><mover><mi>q</mi><mo>¨</mo></mover><mo>+</mo><mi>C</mi><mo>(</mo><mi>q</mi><mo>,</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>+</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo><mo>=</mo><mi>τ</mi></math>
+      <ul>
+        <li><strong>Mass matrix</strong> <math><mi>M</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>. Kinetic energy is <math><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mover><mi>q</mi><mo>˙</mo></mover><mi>T</mi></msup><mi>M</mi><mo>(</mo><mi>q</mi><mo>)</mo><mover><mi>q</mi><mo>˙</mo></mover></math>. It depends on the pose: a folded arm is easier to swing than a stretched one. It is symmetric and positive definite.</li>
+        <li><strong>Coriolis and centrifugal terms</strong> <math><mi>C</mi><mo>(</mo><mi>q</mi><mo>,</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo><mover><mi>q</mi><mo>˙</mo></mover></math>. These forces appear because the links move relative to each other. They come straight from how <math><mi>M</mi></math> changes with pose:
+          <math display="block"><msub><mrow><mo>(</mo><mi>C</mi><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo></mrow><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>,</mo><mi>k</mi></mrow></munder><mrow><mo>(</mo><mfrac><mrow><mo>∂</mo><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><mo>∂</mo><msub><mi>q</mi><mi>k</mi></msub></mrow></mfrac><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mfrac><mrow><mo>∂</mo><msub><mi>M</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><mrow><mo>∂</mo><msub><mi>q</mi><mi>i</mi></msub></mrow></mfrac><mo>)</mo></mrow><msub><mover><mi>q</mi><mo>˙</mo></mover><mi>j</mi></msub><msub><mover><mi>q</mi><mo>˙</mo></mover><mi>k</mi></msub></math>
+        </li>
+        <li><strong>Gravity</strong> <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mo>∂</mo><mi>V</mi></mrow><mrow><mo>∂</mo><mi>q</mi></mrow></mfrac></math>, the torque each joint feels from the weight of everything beyond it.</li>
+      </ul>
+
+      <h2>Solving for acceleration</h2>
+      <p>A simulator knows the pose, the velocity and the torque, and needs the acceleration:</p>
+      <math display="block"><mover><mi>q</mi><mo>¨</mo></mover><mo>=</mo><msup><mi>M</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mi>q</mi><mo>)</mo><mo>(</mo><mi>τ</mi><mo>−</mo><mi>C</mi><mover><mi>q</mi><mo>˙</mo></mover><mo>−</mo><mi>G</mi><mo>)</mo></math>
+      <p>The inverse is never formed. Each step solves the linear system <math><mi>M</mi><mover><mi>q</mi><mo>¨</mo></mover><mo>=</mo><mi>b</mi></math> directly, by elimination. Because <math><mi>M</mi></math> is positive definite, the system always has exactly one answer.</p>
+
+      <h2>A check you can do by hand</h2>
+      <p>When the arm is held still, both velocity and acceleration are zero, and the equation collapses to</p>
+      <math display="block"><mi>τ</mi><mo>=</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>
+      <p>The torque needed to hold a pose is exactly the gravity term. That gives a simple test for any simulator with a controller: hold a pose, read the torque, and compare it with <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out on paper.</p>
+    </div>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p>In <a href="../../project2/">Project 2</a>, the PID controller holds a two-link arm at its target. The runtime reports 9.385 N·m on joint 1, and <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out by hand gives 9.380 N·m.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../../project1/"><span class="k">Previous</span><span class="v">Project 1: A* path planner</span></a>
+      <a class="next" href="../../concepts/integration/"><span class="k">Next</span><span class="v">Numerical integration</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>
