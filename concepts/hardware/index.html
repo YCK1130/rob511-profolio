@@ -27,31 +27,31 @@
   <main>
     <p class="where"><span class="kind">Concept 10 of 10</span><a href="../../#part-5">Part 5: Real robots</a></p>
     <h1>From simulation to hardware</h1>
-    <p class="lead">On a real robot, commands arrive late, the robot does not end up exactly where it was told, and a bad command can break something. This page covers what has to change in the software because of that.</p>
+    <p class="lead">On a real robot, commands arrive late, the robot doesn't end up exactly where I told it to, and a bad command can break something. This page covers what I had to change in the software because of that.</p>
 
     <div class="prose">
       <h2>Use the measured state</h2>
-      <p>In a simulator, the commanded pose and the actual pose are the same number. On hardware they drift apart: the arm lags behind its goal, sags under load, or stops against something. So the robot's own reported state must become the single source of truth. Displays, planners and controllers all read the measured state, and nothing in the software keeps its own idea of where the robot "should" be.</p>
+      <p>In a simulator, the commanded pose and the actual pose are the same number. On hardware they drift apart. The arm lags behind its goal, sags under load, or stops against something. So I treat the robot's own reported state as the single source of truth. Displays, planners and controllers all read the measured state, and nothing in my software keeps its own idea of where the robot "should" be.</p>
 
       <h2>Close the loop over the network</h2>
-      <p>Sending a whole path at once and hoping is open-loop control. If the robot slips, nothing notices. A safer pattern sends one waypoint at a time, watches the measured pose, and only sends the next waypoint once the robot has actually arrived within a tolerance. A waypoint that is never reached within a time limit ends the mission instead of letting the robot wander.</p>
+      <p>Sending a whole path at once and hoping is open-loop control. If the robot slips, nothing notices. So I send one waypoint at a time and watch the measured pose. I only send the next waypoint once the robot has actually arrived within a tolerance. If a waypoint isn't reached within a time limit, the mission ends instead of letting the robot wander.</p>
 
       <h2>Keep every command inside safe limits</h2>
-      <p>Every command is clamped to the joint limits before it goes out, even when it comes from a planner you trust. Commands are rate-limited, so a fast slider in the browser cannot flood the robot's driver. Nothing is sent until the robot has reported its state, so the first command starts from where the robot really is instead of a default pose. Turning off motor torque lets an arm fall, so that button needs a second press to confirm.</p>
+      <p>I clamp every command to the joint limits before it goes out, even when it comes from a planner I trust. Commands are rate-limited, so a fast slider in the browser can't flood the robot's driver. I send nothing until the robot has reported its state, so the first command starts from where the robot really is instead of a default pose. Turning off motor torque lets an arm fall, so that button needs a second press to confirm.</p>
 
       <h2>Leave room around obstacles</h2>
-      <p>A planner that treats the robot as a point will happily route it along the edge of a wall. Growing every obstacle by the robot's radius plus a margin brings back the idea of <a href="../../concepts/configuration-space/">configuration space</a>: in the grown map, a round robot really is a point, and any path the planner finds keeps its body clear.</p>
+      <p>A planner that treats the robot as a point will happily route it along the edge of a wall. So I grow every obstacle by the robot's radius plus a margin. That brings back the idea of <a href="../../concepts/configuration-space/">configuration space</a>. In the grown map, a round robot really is a point, and any path the planner finds keeps its body clear.</p>
 
       <h2>Stopping</h2>
-      <p>On a real robot, several layers may be issuing commands at once: a mission sequencer, a path controller, a velocity loop. Sending a single zero-velocity command stops only the layer it reaches, and the next layer up keeps sending its own commands. A real stop has to end the mission, clear what the controller is following, and only then command zero velocity, more than once.</p>
+      <p>On a real robot, several layers may be issuing commands at once: a mission sequencer, a path controller, a velocity loop. A single zero-velocity command only stops the layer it reaches, and the next layer up keeps sending its own commands. So a real stop has to end the mission and clear what the controller is following. Only then do I command zero velocity, and I do it more than once.</p>
 
       <h2>Test without the robot</h2>
-      <p>Hardware time is scarce, and bugs found on hardware can be expensive. A fake server that speaks the robot's exact protocol lets the real runtime run end to end in an ordinary test, with no robot attached. The real robot is then only needed to confirm what the tests already show.</p>
+      <p>Hardware time is scarce, and bugs found on hardware can be expensive. I wrote a fake server that speaks the robot's exact protocol. With it, the real runtime runs end to end in an ordinary test, with no robot attached. I only need the real robot to confirm what the tests already show.</p>
     </div>
 
     <aside class="tested">
       <h2>Where this is tested</h2>
-      <p>In <a href="../../project6/">Project 6</a>, the runtime from the earlier projects drives a real MBot Omni across its own SLAM map and makes a real RX200 arm follow the page, using each of these ideas.</p>
+      <p>In <a href="../../project6/">Project 6</a>, the runtime from the earlier projects drives a real MBot Omni across its own SLAM map. It also makes a real RX200 arm follow the page. Both use each of these ideas.</p>
     </aside>
 
     <nav class="pager" aria-label="Previous and next step">

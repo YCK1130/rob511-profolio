@@ -28,7 +28,7 @@
   <main>
     <p class="where"><span class="kind project">Project 5</span><a href="../#part-4">Part 4: Motion planning</a></p>
     <h1>Motion planning with RRT-Connect</h1>
-    <p class="lead">Two random trees grow toward each other, one from the start and one from the goal. When they touch, the robot has a path that avoids every obstacle. The same planner handles a point in a plane and a whole arm.</p>
+    <p class="lead">Two random trees grow toward each other, one from the start and one from the goal, and when they meet there's a path that avoids every obstacle. I wrote the planner once and used it both for a point in a plane and for a whole arm.</p>
 
     <aside class="builds-on">
       <h2>Ideas tested here</h2>
@@ -77,31 +77,31 @@
     <p class="caption">A two-joint arm among three spheres, planned with <code>/plan_motion</code> in 446 iterations and densified to 160 poses. The grey map is sampled on a 96 × 96 grid for drawing only; the planner itself never builds a grid.</p>
 
     <div class="prose">
-      <h2>What it does</h2>
-      <p>The runtime offers two planning services:</p>
+      <h2>What I built</h2>
+      <p>There are two planning services:</p>
       <ul>
         <li><code>/plan_path_2d</code> plans for a point among circles, inside a rectangle.</li>
         <li><code>/plan_motion</code> plans for any URDF robot among spheres. It plans over every movable joint, and can also move the robot's base in x, y and heading.</li>
       </ul>
-      <p>The robot comes from the parameter server, and each request brings its own scene. A successful reply is a trajectory dense enough that no coordinate jumps more than 0.05 between neighbouring points. If no path exists, the planner says so within its iteration budget instead of hanging.</p>
+      <p>The robot comes from the parameter server, and each request sends its own obstacles. When planning works, the reply is a trajectory where no coordinate jumps more than 0.05 between neighbouring points. When it doesn't, the planner gives up after its iteration budget and says so, instead of hanging.</p>
 
-      <h2>How it is built</h2>
+      <h2>How I built it</h2>
     </div>
 
     <section class="algo">
       <h3>One generic planner</h3>
-      <p>RRT-Connect is written once, against a small interface with three pieces: sample a configuration, take the difference between two configurations, and check a motion between them. The difference is where angles wrap. The 2-D service and the arm service each supply the three pieces, so both run exactly the same tree code, within both an iteration budget and a time limit.</p>
+      <p>I wrote RRT-Connect once, against a small interface: sample a configuration, take the difference between two configurations (this is where angles wrap), and check the motion between them. The 2-D service and the arm service each fill in those pieces and run exactly the same tree code. Both stop at an iteration budget or a time limit, whichever comes first.</p>
     </section>
 
     <section class="algo">
       <h3>Collision checks from the URDF</h3>
-      <p>Each link gets an axis-aligned box in its own frame, built from its URDF box, cylinder or sphere. Each obstacle's centre is moved into the link frame with the inverse pose <math><mo>(</mo><msup><mi>R</mi><mi>T</mi></msup><mo>,</mo><mo>−</mo><msup><mi>R</mi><mi>T</mi></msup><mi>p</mi><mo>)</mo></math>, then compared with the box grown by the radius. In 2-D, each segment is tested exactly against each circle. For the arm, poses are checked every 0.049 along each move. Continuous joints and the base heading wrap the short way around, and ordinary revolute joints never wrap.</p>
+      <p>Each link gets a box in its own frame, sized from its URDF box, cylinder or sphere. I move each obstacle's centre into the link frame with the inverse pose <math><mo>(</mo><msup><mi>R</mi><mi>T</mi></msup><mo>,</mo><mo>−</mo><msup><mi>R</mi><mi>T</mi></msup><mi>p</mi><mo>)</mo></math> and compare it with the box grown by the obstacle's radius. In 2-D, segments are tested exactly against each circle. For the arm, I check a pose every 0.049 along each move. Continuous joints and the base heading wrap around the short way, and ordinary revolute joints never wrap.</p>
     </section>
 
     <div class="prose">
       <h2>Did it work?</h2>
-      <p>In the 2-D world, the only way through is a single gap in a wall. The two trees reached it from both sides and met after 108 iterations. For the arm, the orange path in configuration space threads between the grey bands, and the ring shows the arm in the room never touching a sphere while it follows that path.</p>
-      <p>Seventeen black-box tests cover open worlds, walls with gaps, starts inside obstacles, a goal sealed inside a ring of obstacles, arm and mobile-base plans, reloading a robot, and messages larger than 64 KiB. A collision checker written separately in the tests re-checks every returned point, the spacing between points, and the endpoints. Two independent implementations returned bit-identical paths for the same seed on every problem I compared.</p>
+      <p>In the 2-D world, the only way through is one gap in a wall. The trees reached it from both sides and met after 108 iterations. For the arm, the orange path in configuration space squeezes between the grey bands, and in the room view the arm never touches a sphere.</p>
+      <p>There are seventeen black-box tests, from open worlds to a goal sealed inside a ring of obstacles, plus arm and mobile-base plans and messages over 64 KiB. The tests have their own collision checker, written separately, which re-checks every point the planner returns. My two implementations returned bit-identical paths for the same seed on every problem I compared.</p>
     </div>
 
     <nav class="pager" aria-label="Previous and next step">

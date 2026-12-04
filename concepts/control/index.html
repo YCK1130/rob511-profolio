@@ -27,7 +27,7 @@
   <main>
     <p class="where"><span class="kind">Concept 5 of 10</span><a href="../../#part-2">Part 2: Dynamics and control</a></p>
     <h1>Feedback control</h1>
-    <p class="lead">A motor applies torque, but it has no idea where the arm is. A feedback controller closes the loop: measure the joint, compare it with the target, and set the torque from the difference.</p>
+    <p class="lead">A motor applies torque, but it has no idea where the arm is. A feedback controller closes the loop. It measures the joint, compares that with the target, and sets the torque from the difference.</p>
 
     <figure class="diagram">
       <svg viewBox="0 0 960 210" role="img" aria-label="Feedback loop. The target angle minus the measured angle gives the error e. The PID controller turns e into a torque tau. The arm, also pulled by gravity, responds with a new angle q, which is measured and fed back.">
@@ -65,32 +65,32 @@
 
     <div class="prose">
       <h2>What each term does</h2>
-      <p>For each joint, a PID controller sets the torque from the error <math><mi>e</mi><mo>=</mo><msup><mi>q</mi><mo>*</mo></msup><mo>−</mo><mi>q</mi></math>:</p>
+      <p>For each joint, I use a PID controller. It sets the torque from the error <math><mi>e</mi><mo>=</mo><msup><mi>q</mi><mo>*</mo></msup><mo>−</mo><mi>q</mi></math>:</p>
       <math display="block"><mi>τ</mi><mo>=</mo><msub><mi>K</mi><mi>p</mi></msub><mi>e</mi><mo>+</mo><msub><mi>K</mi><mi>i</mi></msub><mo>∫</mo><mi>e</mi><mspace width="0.17em" /><mi>d</mi><mi>t</mi><mo>+</mo><msub><mi>K</mi><mi>d</mi></msub><mover><mi>e</mi><mo>˙</mo></mover></math>
       <ul>
-        <li>The proportional term pulls toward the target like a spring. On its own, a frictionless arm would oscillate around the target forever.</li>
-        <li>The derivative term resists motion like a damper, so the oscillation dies out. Computing it as the commanded velocity minus the measured velocity, <math><msup><mover><mi>q</mi><mo>˙</mo></mover><mo>*</mo></msup><mo>−</mo><mover><mi>q</mi><mo>˙</mo></mover></math>, avoids a huge spike when the target jumps.</li>
-        <li>The integral term adds up error over time, and keeps pushing until the error is gone.</li>
+        <li>The proportional term pulls toward the target like a spring. On its own, a frictionless arm would swing around the target forever.</li>
+        <li>The derivative term resists motion like a damper, so the swinging dies out. I compute it as the commanded velocity minus the measured velocity, <math><msup><mover><mi>q</mi><mo>˙</mo></mover><mo>*</mo></msup><mo>−</mo><mover><mi>q</mi><mo>˙</mo></mover></math>, which avoids a huge spike when the target jumps.</li>
+        <li>The integral term adds up the error over time. It keeps pushing until the error is gone.</li>
       </ul>
 
       <h2>Why gravity needs the integral term</h2>
-      <p>To hold a pose, the controller must supply the gravity torque <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>. With only P and D, the arm settles where it is not moving, so the derivative term is zero and the spring alone must carry the load:</p>
+      <p>To hold a pose, the controller has to supply the gravity torque <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>. With only P and D, the arm settles where it isn't moving. The derivative term is zero there, so the spring alone has to carry the load:</p>
       <math display="block"><msub><mi>K</mi><mi>p</mi></msub><msub><mi>e</mi><mtext>ss</mtext></msub><mo>=</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo><mspace width="1em" /><mo>⟹</mo><mspace width="1em" /><msub><mi>e</mi><mtext>ss</mtext></msub><mo>=</mo><mfrac><mrow><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></mrow><msub><mi>K</mi><mi>p</mi></msub></mfrac></math>
-      <p>The arm sags short of the target, and only a very stiff spring can make the gap small. The integral term grows for as long as any error remains, so it settles only once it supplies <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by itself, which leaves zero error.</p>
+      <p>The arm sags short of the target, and only a very stiff spring makes the gap small. The integral term keeps growing as long as any error remains. So it only settles once it supplies <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by itself, and that leaves zero error.</p>
 
       <h2>Windup</h2>
-      <p>The integral has a weakness. If the arm cannot move, because the motor is at its torque limit or the arm is held back, the integral keeps growing. When the arm is released, all that stored effort comes out as a large overshoot. Three common guards against it:</p>
+      <p>The integral has a weakness. If the arm can't move, because the motor is at its torque limit or something is holding the arm back, the integral keeps growing. When the arm is released, all that stored effort comes out as a large overshoot. There are three common guards against it:</p>
       <ul>
         <li>Clamp the integral to a fixed range.</li>
         <li>Freeze it while the output is saturated and the error would push further into the limit.</li>
         <li>Reset it whenever the controller is switched on or the target is reset.</li>
       </ul>
-      <p>Tuning matters too. The integral acts on a time scale of roughly <math><msub><mi>K</mi><mi>p</mi></msub><mo>/</mo><msub><mi>K</mi><mi>i</mi></msub></math>. When <math><msub><mi>K</mi><mi>i</mi></msub></math> is too small for its <math><msub><mi>K</mi><mi>p</mi></msub></math>, the error left over after a move takes seconds to bleed away, and the arm creeps the last few centimetres.</p>
+      <p>Tuning matters too. The integral works on a time scale of roughly <math><msub><mi>K</mi><mi>p</mi></msub><mo>/</mo><msub><mi>K</mi><mi>i</mi></msub></math>. If <math><msub><mi>K</mi><mi>i</mi></msub></math> is too small for its <math><msub><mi>K</mi><mi>p</mi></msub></math>, the leftover error after a move takes seconds to fade, and the arm creeps the last few centimetres.</p>
     </div>
 
     <aside class="tested">
       <h2>Where this is tested</h2>
-      <p>In <a href="../../project2/">Project 2</a>, the same arm is run twice with the same gains, with and without the integral term. With PD only, joint 1 stops at 0.986 rad instead of 1.2 rad. With PID it settles at 1.200 rad.</p>
+      <p>In <a href="../../project2/">Project 2</a>, I run the same arm twice with the same gains, once without the integral term and once with it. With PD only, joint 1 stops at 0.986 rad instead of 1.2 rad. With PID it settles at 1.200 rad.</p>
     </aside>
 
     <nav class="pager" aria-label="Previous and next step">

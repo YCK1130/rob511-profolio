@@ -27,28 +27,28 @@
   <main>
     <p class="where"><span class="kind">Concept 7 of 10</span><a href="../../#part-3">Part 3: Kinematics</a></p>
     <h1>Inverse kinematics</h1>
-    <p class="lead">Forward kinematics goes from joint angles to the gripper's pose. Inverse kinematics goes the other way, and it is harder: there may be many answers, or none at all. The Jacobian turns it into many small steps, each of which is easy.</p>
+    <p class="lead">Forward kinematics takes joint angles and gives me the gripper's pose. Inverse kinematics goes the other way, and it's harder, because there may be many answers or none at all. The Jacobian lets me break it into many small steps, and each one is easy.</p>
 
     <div class="prose">
       <h2>Why not solve it directly</h2>
-      <p>For some arms, the joint angles can be written in closed form with a page of trigonometry. That formula only fits that one arm. A general solver has to work for any chain read from a URDF, so it starts from the current pose, takes a small step that reduces the error, and repeats.</p>
+      <p>For some arms, you can write the joint angles in closed form with a page of trigonometry. That formula only fits that one arm. My solver has to work for any chain I read from a URDF. So it starts from the current pose, takes a small step that reduces the error, and repeats.</p>
 
       <h2>The Jacobian</h2>
-      <p>Near any pose, the gripper's velocity is a linear function of the joint velocities:</p>
+      <p>Near any pose, the gripper's velocity is a linear function of the joint velocities.</p>
       <math display="block"><mrow><mo>[</mo><mtable><mtr><mtd><mi>v</mi></mtd></mtr><mtr><mtd><mi>ω</mi></mtd></mtr></mtable><mo>]</mo></mrow><mo>=</mo><mi>J</mi><mo>(</mo><mi>q</mi><mo>)</mo><mspace width="0.2em" /><mover><mi>q</mi><mo>˙</mo></mover></math>
-      <p><math><mi>J</mi></math> has six rows, for linear and angular velocity, and one column per joint. Each column can be read straight off the forward kinematics. For a revolute joint with world axis <math><msub><mi>z</mi><mi>i</mi></msub></math> at position <math><msub><mi>p</mi><mi>i</mi></msub></math>:</p>
+      <p><math><mi>J</mi></math> has six rows, for linear and angular velocity, and one column per joint. I can read each column straight off the forward kinematics. For a revolute joint with world axis <math><msub><mi>z</mi><mi>i</mi></msub></math> at position <math><msub><mi>p</mi><mi>i</mi></msub></math>:</p>
       <math display="block"><msub><mi>J</mi><mi>i</mi></msub><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub><mo>×</mo><mo>(</mo><msub><mi>p</mi><mtext>end</mtext></msub><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo>)</mo></mtd></mtr><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub></mtd></mtr></mtable><mo>]</mo></mrow><mspace width="2em" /><mtext>prismatic:</mtext><mspace width="0.5em" /><msub><mi>J</mi><mi>i</mi></msub><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub></mtd></mtr><mtr><mtd><mn>0</mn></mtd></mtr></mtable><mo>]</mo></mrow></math>
-      <p>Turning joint <math><mi>i</mi></math> swings the gripper around that joint's axis, so the gripper moves at right angles to both the axis and the lever arm from the joint to the gripper. A sliding joint just moves it along the axis.</p>
+      <p>When joint <math><mi>i</mi></math> turns, the gripper swings around that joint's axis. It moves at right angles to both the axis and the lever arm from the joint to the gripper. A sliding joint just moves it along the axis.</p>
 
       <h2>One step at a time</h2>
-      <p>Let <math><mi>e</mi></math> be the error between the target and the gripper, and <math><mi>α</mi></math> a step length. Each method below solves <math><mi>J</mi><mi>Δ</mi><mi>q</mi><mo>≈</mo><mi>e</mi></math> in its own way. The solver applies <math><mi>Δ</mi><mi>q</mi></math>, recomputes the forward kinematics, and repeats until the error is within tolerance or it runs out of steps.</p>
+      <p>Let <math><mi>e</mi></math> be the error between the target and the gripper, and <math><mi>α</mi></math> a step length. Each method below solves <math><mi>J</mi><mi>Δ</mi><mi>q</mi><mo>≈</mo><mi>e</mi></math> in its own way. After each solve, the solver applies <math><mi>Δ</mi><mi>q</mi></math> and recomputes the forward kinematics. It repeats until the error is within tolerance or it runs out of steps.</p>
     </div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Method</th><th>Step</th><th>Behaviour</th></tr></thead>
         <tbody>
-          <tr><td>Transpose</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><mi>e</mi></math></td><td>Cheap and always bounded, but slow near the end.</td></tr>
-          <tr><td>Pseudoinverse</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><msup><mrow><mo>(</mo><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>e</mi></math></td><td>The smallest joint change that removes the error. Fast, but blows up near a singularity.</td></tr>
+          <tr><td>Transpose</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><mi>e</mi></math></td><td>Cheap, and the step stays bounded, but it gets slow near the end.</td></tr>
+          <tr><td>Pseudoinverse</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><msup><mrow><mo>(</mo><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>e</mi></math></td><td>Gives the smallest joint change that removes the error. It's fast, but it blows up near a singularity.</td></tr>
           <tr><td>Damped least squares</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><msup><mrow><mo>(</mo><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>e</mi></math></td><td>Nearly as fast, and the damping keeps every step bounded.</td></tr>
         </tbody>
       </table>
@@ -56,16 +56,16 @@
 
     <div class="prose">
       <h2>Singularities</h2>
-      <p>When the arm is stretched out straight, no combination of joint motions can move the gripper further along the arm. <math><mi>J</mi></math> loses rank, and one eigenvalue of <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup></math> goes to zero. The pseudoinverse divides by that eigenvalue, so a tiny error in that direction becomes a huge joint step.</p>
-      <p>Damping adds <math><msup><mi>λ</mi><mn>2</mn></msup></math> to every eigenvalue. Far from a singularity this barely changes the step. Near one, it caps the step at a sensible size. In exchange, it converges a little more slowly near the target. A larger <math><mi>λ</mi></math> is steadier but slower.</p>
+      <p>When the arm is stretched out straight, no joint motion can move the gripper further along the arm. <math><mi>J</mi></math> loses rank, and one eigenvalue of <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup></math> goes to zero. The pseudoinverse divides by that eigenvalue. So a tiny error in that direction turns into a huge joint step.</p>
+      <p>Damping adds <math><msup><mi>λ</mi><mn>2</mn></msup></math> to every eigenvalue. Far from a singularity, this barely changes the step. Near one, it caps the step at a sensible size. It does converge a little more slowly near the target. A larger <math><mi>λ</mi></math> is steadier but slower.</p>
 
       <h2>Orientation as well as position</h2>
-      <p>For a full pose target, the gripper must also turn to the right orientation. The rotation still needed is <math><msub><mi>R</mi><mtext>target</mtext></msub><msubsup><mi>R</mi><mtext>end</mtext><mi>T</mi></msubsup></math>. Written as a rotation vector, an axis scaled by an angle, it has three elements that line up with the angular rows of <math><mi>J</mi></math>. Together with the position error it forms the six-element <math><mi>e</mi></math>.</p>
+      <p>For a full pose target, the gripper also has to turn to the right orientation. The rotation it still needs is <math><msub><mi>R</mi><mtext>target</mtext></msub><msubsup><mi>R</mi><mtext>end</mtext><mi>T</mi></msubsup></math>. I write it as a rotation vector, an axis scaled by an angle. That gives three elements that line up with the angular rows of <math><mi>J</mi></math>. I stack them under the position error to get the six-element <math><mi>e</mi></math>.</p>
     </div>
 
     <aside class="tested">
       <h2>Where this is tested</h2>
-      <p>In <a href="../../project4/">Project 4</a>, all three methods run on the same arm. With a target in reach, the pseudoinverse ends 0.2 mm away and damped least squares 0.3 mm, while the transpose is still 3.8 mm away after 80 steps. With the target out of reach, the pseudoinverse thrashes its joints by up to 2.48 rad, and damping keeps them calm.</p>
+      <p>In <a href="../../project4/">Project 4</a>, I run all three methods on the same arm. With a target in reach, the pseudoinverse ends 0.2 mm away and damped least squares ends 0.3 mm away. The transpose is still 3.8 mm away after 80 steps. With the target out of reach, the pseudoinverse thrashes its joints by up to 2.48 rad, and damping keeps them calm.</p>
     </aside>
 
     <nav class="pager" aria-label="Previous and next step">

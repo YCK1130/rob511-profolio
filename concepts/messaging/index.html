@@ -27,13 +27,13 @@
   <main>
     <p class="where"><span class="kind">Concept 1 of 10</span><a href="../../#part-1">Part 1: Messages and search</a></p>
     <h1>Nodes that talk through messages</h1>
-    <p class="lead">A robot program is easier to build, test and replace when it is split into small programs that share nothing but messages. Every project on this site runs on one message system that I wrote from scratch. Below is how it works, and what went wrong while I built it.</p>
+    <p class="lead">A robot program is easier to build, test and replace when it's split into small programs that share nothing but messages. Every project on this site runs on one message system that I wrote from scratch. Here's how it works, and what went wrong while I built it.</p>
 
     <div class="prose">
       <h2>Why split a robot into nodes</h2>
-      <p>A node is a separate program with one job: publish a map, plan a path, simulate an arm, talk to a motor driver. Nodes never call each other's functions. They exchange messages through a broker, so each node only needs to know the names and shapes of the messages it uses.</p>
-      <p>This pays off in practice. If the planner crashes, the broker removes everything it owned and the other nodes keep running. In the last project, the simulated joint states are swapped for a real arm's, and the 3-D viewer does not change at all. Tests also get an easy way in: they connect to the broker the same way a real client does.</p>
-      <p>This is the model ROS uses. My broker speaks a small subset of the rosbridge protocol, so the vocabulary is the same: nodes, topics, services.</p>
+      <p>A node is a separate program with one job: publish a map, plan a path, simulate an arm, talk to a motor driver. Nodes never call each other's functions. They send messages through a broker, so each node only has to know the names and shapes of the messages it uses.</p>
+      <p>This helps a lot in practice. If the planner crashes, the broker removes everything it owned and the other nodes keep running. In the last project, I swapped the simulated joint states for a real arm's, and the 3-D viewer didn't change at all. Tests get an easy way in too. They connect to the broker the same way a real client does.</p>
+      <p>ROS works this way too. My broker speaks a small subset of the rosbridge protocol, so the vocabulary is the same: nodes, topics, services.</p>
 
       <h2>Two ways to talk</h2>
     </div>
@@ -90,26 +90,26 @@
       </svg>
     </figure>
     <div class="prose">
-      <p>A <strong>topic</strong> is a named stream. A publisher sends a message on <code>/joint_states</code>, and the broker copies it to every current subscriber. The publisher does not know who is listening, and a subscriber that joins late gets nothing from before it joined. Topics suit data that keeps flowing: joint states, poses, maps.</p>
-      <p>A <strong>service</strong> is a named function. A client sends <code>call_service</code> with an id and arguments, one provider computes the answer, and the reply comes back carrying the same id. Services suit questions with one answer: plan this path, take this IK step.</p>
+      <p>A <strong>topic</strong> is a named stream. A publisher sends a message on <code>/joint_states</code>, and the broker copies it to every current subscriber. The publisher doesn't know who's listening, and a subscriber that joins late gets nothing from before it joined. I use topics for data that keeps flowing: joint states, poses, maps.</p>
+      <p>A <strong>service</strong> is a named function. A client sends <code>call_service</code> with an id and arguments, one provider computes the answer, and the reply comes back with the same id. I use services for questions with one answer: plan this path, take this IK step.</p>
 
       <h2>One JSON object per line</h2>
-      <p>Every message is a single JSON object on one line, sent over a plain TCP connection to port 9095. A newline ends each message, and JSON escapes any newline inside a string, so splitting the stream into messages needs no length headers. Anything that can open a socket can join in, even <code>nc</code> typed by hand.</p>
+      <p>Every message is a single JSON object on one line, sent over a plain TCP connection to port 9095. A newline ends each message, and JSON escapes any newline inside a string, so I can split the stream into messages without length headers. Anything that can open a socket can join in, even <code>nc</code> typed by hand.</p>
     </div>
     <pre><code>→ {"op":"subscribe","topic":"/path","type":"nav_msgs/Path","id":"s1"}
 ← {"op":"status","level":"info","msg":"subscribed to /path","id":"s1"}
 → {"op":"call_service","service":"/plan_path","id":"c7","args":{"start":…,"goal":…}}
 ← {"op":"publish","topic":"/path","msg":{"poses":[…]}}
 ← {"op":"service_response","service":"/plan_path","id":"c7","result":true,"values":{…}}</code></pre>
-    <p class="caption">A client's view of one planning request. Arrows show direction: → is sent to the broker, ← is received. Other traffic, like the <code>/path</code> publish here, may arrive before the reply.</p>
+    <p class="caption">A client's view of one planning request. → is sent to the broker and ← is received. Other traffic, like the <code>/path</code> publish here, may arrive before the reply.</p>
     <div class="prose">
       <p>The whole protocol is a handful of operations. Topics use <code>advertise</code>, <code>publish</code>, <code>subscribe</code> and their opposites. Services use <code>advertise_service</code>, <code>call_service</code> and <code>service_response</code>. The broker answers with <code>status</code> messages for acknowledgements and errors. Later projects added <code>register_node</code>, <code>heartbeat</code> and <code>shutdown_node</code> for node lifetimes.</p>
 
       <h2>Inside the broker</h2>
-      <p>Each connection gets its own thread, which reads one line at a time and acts on it. All shared state lives in one table behind a lock: subscribers by topic, which connection advertised which topic, which connection provides each service, calls waiting for a reply, and live node leases.</p>
-      <p>Each connection also has its own write lock. When two threads deliver to the same subscriber at once, each one holds that lock for a whole line, so two messages can never interleave into one broken line.</p>
-      <p>Everything belongs to a connection. Subscriptions, advertisements and services are owned by the connection that made them, and when it closes, the broker withdraws all of them. A node needs no cleanup code, and a crashed node leaves nothing behind.</p>
-      <p>Errors stay with the connection that caused them. Malformed JSON, an unknown operation, or a publish on a topic the connection never advertised gets an error <code>status</code> back to that connection only. The broker and every other connection carry on.</p>
+      <p>Each connection gets its own thread, which reads one line at a time and acts on it. All shared state sits in one table behind a lock: subscribers by topic, which connection advertised which topic, which connection provides each service, calls waiting for a reply, and live node leases.</p>
+      <p>Each connection also has its own write lock. If two threads deliver to the same subscriber at once, each holds that lock for a whole line, so two messages can never get mixed into one broken line.</p>
+      <p>Everything belongs to a connection. The connection that made a subscription, advertisement or service owns it, and when the connection closes, the broker withdraws all of them. A node needs no cleanup code, and a crashed node leaves nothing behind.</p>
+      <p>Errors stay with the connection that caused them. If a connection sends malformed JSON, an unknown operation, or a publish on a topic it never advertised, it gets an error <code>status</code> back, and nobody else does. The broker and every other connection carry on.</p>
 
       <h2>Forwarding a service call</h2>
     </div>
@@ -148,15 +148,15 @@
       </svg>
     </figure>
     <div class="prose">
-      <p>Callers choose their own ids, so two callers can easily both use <code>"1"</code>. The broker therefore never passes a caller's id on. It mints its own id for each forwarded call, remembers which caller and which provider connection it belongs to, and puts the caller's id back on the reply.</p>
+      <p>Callers pick their own ids, so two callers can easily both use <code>"1"</code>. So the broker never passes a caller's id on. It mints its own id for each forwarded call, remembers which caller and which provider connection it belongs to, and puts the caller's id back on the reply.</p>
       <p>Each forwarded call waits on its own thread, so a slow provider only holds up its own callers. If the provider is missing, times out or disconnects, the caller still gets a reply with its own id and <code>result: false</code>.</p>
 
       <h2>Knowing when a node is gone</h2>
-      <p>A closed socket is easy to notice. A node that hangs with its socket still open is not. So a node registers with a heartbeat timeout and sends a heartbeat every two thirds of that time. The broker checks every lease every 50 ms. When a lease runs out, the broker disconnects that node, tells its subscribers with a <code>node_disconnect</code> message that names the topics it published, and fails any call waiting on it at once instead of at its timeout.</p>
-      <p>When it registers, a node also says how long its services may take. A planner can ask for more time than a quick lookup without making every failure slow.</p>
+      <p>A closed socket is easy to notice. A node that hangs with its socket still open isn't. So a node registers with a heartbeat timeout and sends a heartbeat every two thirds of that time. The broker checks every lease every 50 ms. When a lease runs out, the broker disconnects that node, tells its subscribers with a <code>node_disconnect</code> message that names the topics it published, and fails any call waiting on it right away instead of at its timeout.</p>
+      <p>When a node registers, it also says how long its services may take. That lets a planner ask for more time than a quick lookup, without making every failure slow.</p>
 
       <h2>State that outlives a message</h2>
-      <p>Topics have no memory, so a node that starts after the robot description was published would never see it. Long-lived values like the URDF robot description live in a parameter server node instead. Each update increases the value's version number. Nodes that depend on it poll every 100 ms and rebuild only when the version changes, and replies report which version they were computed for.</p>
+      <p>Topics have no memory, so a node that starts after the robot description was published would never see it. So long-lived values like the URDF robot description live in a parameter server node. Each update increases the value's version number. Nodes that depend on it poll every 100 ms and rebuild only when the version changes, and replies say which version they were computed for.</p>
 
       <h2>What went wrong, and what I changed</h2>
       <p>Most of these problems showed up in tests that run many real clients against the broker at once, or in black-box tests that talk to it from outside.</p>
@@ -165,18 +165,18 @@
     <section class="pitfall">
       <h3>One lock around everything</h3>
       <dl>
-        <dt>Symptom</dt><dd>Under load, cheap heap service calls and plain publishes stalled behind a slow A* search on another connection.</dd>
-        <dt>Cause</dt><dd>Planning calls ran while holding the broker-wide lock, because they needed the map. The same lock guarded the subscriber table, so a long search blocked everyone.</dd>
-        <dt>Fix</dt><dd>The map is copied under a brief lock, and the lock is released before any search starts. A stress test now runs 12 planners at once on 150 × 150 grids while a probe checks that heap calls stay fast.</dd>
+        <dt>Symptom</dt><dd>Under load, cheap heap service calls and plain publishes got stuck behind a slow A* search on another connection.</dd>
+        <dt>Cause</dt><dd>Planning calls ran while holding the broker-wide lock, because they needed the map. The same lock guarded the subscriber table, so one long search blocked everyone.</dd>
+        <dt>Fix</dt><dd>I copy the map under a brief lock and release it before any search starts. A stress test now runs 12 planners at once on 150 × 150 grids while a probe checks that heap calls stay fast.</dd>
       </dl>
     </section>
 
     <section class="pitfall">
       <h3>A service nobody else could offer</h3>
       <dl>
-        <dt>Symptom</dt><dd>A test client advertised its own <code>/echo</code> service, and a second client called it. No reply arrived within the test's 1.5 s deadline.</dd>
-        <dt>Cause</dt><dd>The first broker only knew its own built-in services. It accepted <code>advertise_service</code> and then ignored it.</dd>
-        <dt>Fix</dt><dd>Generic forwarding, as described above. Later the built-in services moved out into ordinary nodes, so the broker now only routes.</dd>
+        <dt>Symptom</dt><dd>A test client advertised its own <code>/echo</code> service, and a second client called it. No reply came within the test's 1.5 s deadline.</dd>
+        <dt>Cause</dt><dd>My first broker only knew its own built-in services. It accepted <code>advertise_service</code> and then ignored it.</dd>
+        <dt>Fix</dt><dd>I added generic forwarding, as described above. Later I moved the built-in services out into ordinary nodes, so the broker now only routes.</dd>
       </dl>
     </section>
 
@@ -184,8 +184,8 @@
       <h3>Replies from the wrong connection</h3>
       <dl>
         <dt>Symptom</dt><dd>Any connection could complete another client's call by sending a <code>service_response</code> with a guessed id.</dd>
-        <dt>Cause</dt><dd>Replies were matched by id alone, and the broker's ids are small counting numbers.</dd>
-        <dt>Fix</dt><dd>Each pending call records the connection it was forwarded to. A reply from any other connection is dropped.</dd>
+        <dt>Cause</dt><dd>I matched replies by id alone, and the broker's ids are small counting numbers.</dd>
+        <dt>Fix</dt><dd>Each pending call now records the connection it was forwarded to, and a reply from any other connection is dropped.</dd>
       </dl>
     </section>
 
@@ -194,7 +194,7 @@
       <dl>
         <dt>Symptom</dt><dd>When a provider never answered, the caller gave up before the broker did, so it never saw the clean failure reply.</dd>
         <dt>Cause</dt><dd>Forwarded calls waited 5 s. Clients typically wait about 1.5 s.</dd>
-        <dt>Fix</dt><dd>The default wait dropped to 800 ms, and nodes that need longer declare their own service timeout when they register.</dd>
+        <dt>Fix</dt><dd>I dropped the default wait to 800 ms. Nodes that need longer declare their own service timeout when they register.</dd>
       </dl>
     </section>
 
@@ -202,8 +202,8 @@
       <h3>Two maps at the same moment</h3>
       <dl>
         <dt>Symptom</dt><dd>With two clients publishing different maps at nearly the same time, 10 of 300 plans failed, because a client planned on the other client's map.</dd>
-        <dt>Cause</dt><dd>There is one shared <code>/map</code> topic, and the last publish wins.</dd>
-        <dt>Fix</dt><dd>I first added private map sessions keyed by the message id. That removed the failures, but ROS has no such feature, and it complicated every client. I reverted it and kept the ROS rule: one shared map, last publish wins. Matching what people already expect was worth more than hiding a race that only appears with two map publishers.</dd>
+        <dt>Cause</dt><dd>There's one shared <code>/map</code> topic, and the last publish wins.</dd>
+        <dt>Fix</dt><dd>I first added private map sessions keyed by the message id. That removed the failures, but ROS has no such feature, and it made every client more complicated. So I reverted it and kept the ROS rule: one shared map, last publish wins. Matching what people already expect was worth more than hiding a race that only shows up with two map publishers.</dd>
       </dl>
     </section>
 
@@ -212,7 +212,7 @@
       <dl>
         <dt>Symptom</dt><dd>A node busy with a long service call can send its heartbeat late, and the broker could expire it in the middle of the very call it was answering.</dd>
         <dt>Cause</dt><dd>Heartbeats share the node's single connection with its replies.</dd>
-        <dt>Fix</dt><dd>The broker never expires a node while a call to it is outstanding, and any reply from a node counts as a heartbeat.</dd>
+        <dt>Fix</dt><dd>Now the broker never expires a node while a call to it is outstanding, and any reply from a node counts as a heartbeat.</dd>
       </dl>
     </section>
 
@@ -220,7 +220,7 @@
       <h3>Nodes that start before the broker</h3>
       <dl>
         <dt>Symptom</dt><dd><code>make run</code> starts the broker and every node at the same moment, and a node that won the race found nothing listening.</dd>
-        <dt>Fix</dt><dd>Nodes retry the connection every 10 ms until the broker is up, then register.</dd>
+        <dt>Fix</dt><dd>Nodes now retry the connection every 10 ms until the broker is up, then register.</dd>
       </dl>
     </section>
 
@@ -228,8 +228,8 @@
       <h3>Large messages</h3>
       <dl>
         <dt>Symptom</dt><dd>A 500 × 500 map is a single line of hundreds of kilobytes. In the Python version of the runtime, one plan on it took 7.9 s.</dd>
-        <dt>Cause</dt><dd>Most of the time went into encoding JSON, including publishes that no one had subscribed to.</dd>
-        <dt>Fix</dt><dd>Lines are read whole with no fixed buffer, so a big map is never cut in half. Messages with no subscribers are not encoded at all, and fast standard encoders are used where they give identical output. The same plan now takes 1.8 s.</dd>
+        <dt>Cause</dt><dd>Most of the time went into encoding JSON, even for publishes that no one had subscribed to.</dd>
+        <dt>Fix</dt><dd>I read lines whole with no fixed buffer, so a big map is never cut in half. Messages with no subscribers aren't encoded at all, and I use fast standard encoders where they give identical output. The same plan now takes 1.8 s.</dd>
       </dl>
     </section>
 

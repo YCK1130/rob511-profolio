@@ -28,7 +28,7 @@
   <main>
     <p class="where"><span class="kind project">Project 1</span><a href="../#part-1">Part 1: Messages and search</a></p>
     <h1>An A* planner behind a message broker</h1>
-    <p class="lead">A planner node finds the shortest path across an occupancy grid. It sits behind the broker from the first concept page, so every map, request and path travels as one line of JSON.</p>
+    <p class="lead">This is the first thing I built on top of my own message broker: a node that finds the shortest path across a grid map. Every map, request and path goes through the broker as a single line of JSON.</p>
 
     <aside class="builds-on">
       <h2>Ideas tested here</h2>
@@ -58,12 +58,12 @@
     <p class="caption">A recording of my planner's own <code>/plan_path_explore</code> service. Cells fill in the order the runtime expanded them, then the returned path is drawn. The black dot is the start and the brown dot is the goal.</p>
 
     <div class="prose">
-      <h2>What it does</h2>
-      <p>A map node publishes an occupancy grid on <code>/map</code>, and cells below 50 count as free. A client calls <code>/plan_path</code> with a start and a goal in world coordinates. The planner turns both into cells, searches, and returns the path as poses at cell centres. On success it also publishes the path on <code>/path</code>.</p>
-      <p>If the goal lands in a wall, the planner moves it to the nearest free cell within the requested tolerance. If the start or goal is outside the map or blocked, it rejects the request with a clear message instead of guessing.</p>
+      <h2>What I built</h2>
+      <p>One node publishes the map on <code>/map</code>, and cells with a value under 50 count as free. To plan, a client calls <code>/plan_path</code> with a start and a goal in metres. The planner converts both to cells, runs A*, and sends back the path as poses at the cell centres. When it succeeds, it also publishes the path on <code>/path</code>.</p>
+      <p>If the goal lands inside a wall, the planner moves it to the nearest free cell, as long as that's within the tolerance the caller asked for. If the start or goal is off the map or blocked, it refuses and says why, rather than guessing what the caller meant.</p>
     </div>
 
-    <h2>How it is built</h2>
+    <h2>How I built it</h2>
     <figure class="diagram">
       <svg viewBox="0 0 960 220" role="img" aria-label="publish_map publishes /map through the broker to the planner node. A client calls /plan_path through the broker and gets a path back. The heap node offers /heapify and /heap_sort.">
         <defs>
@@ -106,19 +106,19 @@
 
     <section class="algo">
       <h3>The planner</h3>
-      <p>The open set is my own binary min-heap keyed on <math><mi>f</mi></math>. When two cells tie, the one with the larger <math><mi>g</mi></math> comes out first. A cheaper route to a cell pushes a new entry, stale entries are skipped as they come off the heap, and a closed list makes sure each cell is expanded once. The same heap code also backs the <code>/heapify</code> and <code>/heap_sort</code> services.</p>
-      <p><code>/plan_path_explore</code> runs exactly the same search but also returns every cell it expanded, even when the search fails. It exists for the demo above and never touches the graded <code>/plan_path</code> reply.</p>
+      <p>I wrote the open set as a binary min-heap sorted by <math><mi>f</mi></math>. When two cells tie, the one with the larger <math><mi>g</mi></math> comes out first. When I find a cheaper route to a cell, I push a new entry instead of updating the old one, and skip the stale one when it comes out. A closed list makes sure no cell is expanded twice. I reused the same heap for the <code>/heapify</code> and <code>/heap_sort</code> services.</p>
+      <p>I added <code>/plan_path_explore</code> just for the demo above. It runs the same search but also returns every cell it expanded, even when it fails. The normal <code>/plan_path</code> reply stays exactly as the assignment specifies.</p>
     </section>
 
     <section class="algo">
       <h3>The broker</h3>
-      <p>The broker, the map publisher and the planner are separate programs started together by <code>make run</code>. Most of the pitfalls on the <a href="../concepts/messaging/">messages page</a> were found while building this project, many of them by the stress tests below.</p>
+      <p>The broker, the map publisher and the planner are separate programs, and <code>make run</code> starts them all at once. Most of the bugs on the <a href="../concepts/messaging/">messages page</a> showed up while I was building this project, a lot of them in the stress tests.</p>
     </section>
 
     <div class="prose">
       <h2>Did it work?</h2>
-      <p>The recorded run matches the theory. Breadth-first search, which also finds a shortest path on this grid, expanded 995 of the 1,186 free cells. A* expanded 515, about half, for a path of 85 moves.</p>
-      <p>Unit tests compare A* path lengths with breadth-first search on 300 random mazes, and check that every returned path is connected, starts and ends in the right cells, and never enters a wall. Integration tests start the real broker and nodes, then exercise service forwarding, bad requests, and stress runs with many concurrent clients.</p>
+      <p>Yes. On this map, breadth-first search expanded 995 of the 1,186 free cells. A* expanded 515, about half as many, and still found a shortest path of 85 moves.</p>
+      <p>To check correctness, I compared A* path lengths with breadth-first search on 300 random mazes, and checked that every path is connected, starts and ends in the right cells, and never goes through a wall. The integration tests start the real broker and nodes, then hit them with bad requests and many clients at once.</p>
     </div>
 
     <nav class="pager" aria-label="Previous and next step">

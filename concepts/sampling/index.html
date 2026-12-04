@@ -31,14 +31,14 @@
 
     <div class="prose">
       <h2>Why grids stop working</h2>
-      <p>A grid with 100 values per joint has 10,000 cells for a two-joint arm. For a six-joint arm it has 10<sup>12</sup>, far too many to store, let alone search. Yet most of those cells are never relevant to a particular start and goal. Sampling planners only look at the configurations they actually try.</p>
+      <p>Say I put 100 values on each joint. A two-joint arm then has 10,000 cells. A six-joint arm has 10<sup>12</sup>, which is far too many to store, let alone search. Most of those cells have nothing to do with a given start and goal anyway. A sampling planner only looks at the configurations it actually tries.</p>
 
       <h2>Rapidly-exploring random trees</h2>
-      <p>An RRT grows a tree from the start. Each iteration picks a random configuration, finds the tree vertex nearest to it, and takes one step of fixed length from that vertex toward it. If the step is collision-free, its end becomes a new vertex.</p>
-      <p>Random samples land most often in the largest unexplored regions, so the tree is pulled outward into open space. Wherever it is, the tree keeps reaching toward the places it has not been. This is where the name "rapidly exploring" comes from.</p>
+      <p>An RRT grows a tree from the start. Each iteration, I pick a random configuration and find the tree vertex nearest to it. Then I take one step of fixed length from that vertex toward the sample. If the step is collision-free, its end becomes a new vertex.</p>
+      <p>Random samples land most often in the biggest unexplored regions, so the tree gets pulled outward into open space. Wherever the tree is, it keeps reaching toward places it hasn't been. That's where the name "rapidly exploring" comes from.</p>
 
       <h2>RRT-Connect: two trees that meet</h2>
-      <p>RRT-Connect grows one tree from the start and one from the goal. One tree takes a single step toward a random sample. If that works, the other tree tries to reach the new vertex with as many steps as it can, stopping only at an obstacle. Then the trees swap roles.</p>
+      <p>RRT-Connect grows one tree from the start and another from the goal. One tree takes a single step toward a random sample. If that works, the other tree tries to reach the new vertex, taking as many steps as it can until it hits an obstacle. Then the two trees swap roles.</p>
     </div>
     <pre><code>repeat max_iterations times:
   q_rand ← random sample
@@ -48,18 +48,18 @@
   swap T_a and T_b
 report failure</code></pre>
     <div class="prose">
-      <p>Most of the speed comes from the greedy connect step. In open space the trees meet in a few iterations, and a narrow gap only needs to be found from one side for the other tree to rush through it.</p>
+      <p>Most of the speed comes from the greedy connect step. In open space the trees meet within a few iterations. A narrow gap only has to be found from one side, and then the other tree can run straight through it.</p>
 
       <h2>What it guarantees</h2>
-      <p>If a path exists, the chance that RRT-Connect finds it approaches one as it runs longer. It can never prove that no path exists, though, so the planner stops after a fixed number of iterations and reports a failure. The path is not the shortest either. It follows random steps and zigzags, and it can be shortened afterward when that matters.</p>
+      <p>If a path exists, the chance that RRT-Connect finds it approaches one the longer it runs. But it can never prove that no path exists. So my planner stops after a fixed number of iterations and reports a failure. The path isn't the shortest, either. It follows random steps and zigzags, and I can shorten it afterward if that matters.</p>
 
       <h2>From a tree path to a trajectory</h2>
-      <p>The tree's path is a list of vertices one step apart, which is too coarse for a robot controller to follow. Filling in poses between them, so that no joint moves more than a small amount between neighbouring points, turns it into a trajectory. Each new point lies on a move the planner already checked at a fine spacing, so filling in needs no new search.</p>
+      <p>The tree's path is a list of vertices one step apart, and that's too coarse for a robot controller to follow. I fill in poses between the vertices so that no joint moves more than a small amount between neighbouring points. That turns the path into a trajectory. Each new point lies on a move the planner already checked at a fine spacing, so filling in needs no new search.</p>
     </div>
 
     <aside class="tested">
       <h2>Where this is tested</h2>
-      <p>In <a href="../../project5/">Project 5</a>, the two trees meet after 108 iterations in a 2-D world with a narrow gap, and after 446 iterations for a two-joint arm among three spheres. A collision checker written separately for the tests re-checks every point the planner returns.</p>
+      <p>In <a href="../../project5/">Project 5</a>, the two trees meet after 108 iterations in a 2-D world with a narrow gap. For a two-joint arm among three spheres, they meet after 446 iterations. I wrote a separate collision checker for the tests, and it re-checks every point the planner returns.</p>
     </aside>
 
     <nav class="pager" aria-label="Previous and next step">
