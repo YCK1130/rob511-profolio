@@ -32,32 +32,32 @@
     <p class="lead">The equations of motion give me an acceleration. My simulator has to turn that into positions over time, one small step at a time. The method I pick decides how fast the errors pile up.</p>
 
     <div class="prose">
-      <h2>State and step</h2>
+      <h2>State and time step</h2>
       <p>The state of an arm is its joint angles and velocities, <math><mi>x</mi><mo>=</mo><mo>(</mo><mi>q</mi><mo>,</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo></math>. Its rate of change is</p>
       <math display="block"><mover><mi>x</mi><mo>˙</mo></mover><mo>=</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo>)</mo><mo>=</mo><mo>(</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>,</mo><mspace width="0.3em" /><mover><mi>q</mi><mo>¨</mo></mover><mo>)</mo></math>
       <p>where <math><mover><mi>q</mi><mo>¨</mo></mover></math> comes from the dynamics. An integrator takes the state at time <math><msub><mi>t</mi><mi>n</mi></msub></math> to the state one step <math><mi>Δ</mi><mi>t</mi></math> later. The only thing that changes between methods is where in the step they measure the slope.</p>
     </div>
 
     <section class="algo">
-      <h3>Euler: the slope at the start</h3>
+      <h3>Euler</h3>
       <math display="block"><msub><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>n</mi></msub><mo>+</mo><mi>Δ</mi><mi>t</mi><mspace width="0.2em" /><mi>f</mi><mo>(</mo><msub><mi>t</mi><mi>n</mi></msub><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>)</mo></math>
       <p>This is the simplest method. It assumes the slope stays the same for the whole step. On a swinging pendulum, each step lands a little outside the true orbit. The energy creeps up, and the arm swings higher and higher.</p>
     </section>
 
     <section class="algo">
-      <h3>Midpoint: the slope halfway</h3>
+      <h3>Midpoint</h3>
       <math display="block"><msub><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>n</mi></msub><mo>+</mo><mi>Δ</mi><mi>t</mi><mspace width="0.2em" /><mi>f</mi><mrow><mo>(</mo><msub><mi>t</mi><mi>n</mi></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo>,</mo><mspace width="0.3em" /><msub><mi>x</mi><mi>n</mi></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mi>f</mi><mo>(</mo><msub><mi>t</mi><mi>n</mi></msub><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>)</mo><mo>)</mo></mrow></math>
       <p>I take a trial half step, measure the slope there, then take the full step with that slope. One extra force evaluation gets me a whole extra order of accuracy.</p>
     </section>
 
     <section class="algo">
-      <h3>Velocity Verlet: average the two ends</h3>
+      <h3>Velocity Verlet</h3>
       <math display="block"><msub><mi>q</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>q</mi><mi>n</mi></msub><mo>+</mo><mi>Δ</mi><mi>t</mi><msub><mover><mi>q</mi><mo>˙</mo></mover><mi>n</mi></msub><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>Δ</mi><msup><mi>t</mi><mn>2</mn></msup><msub><mover><mi>q</mi><mo>¨</mo></mover><mi>n</mi></msub><mspace width="2em" /><msub><mover><mi>q</mi><mo>˙</mo></mover><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mover><mi>q</mi><mo>˙</mo></mover><mi>n</mi></msub><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>Δ</mi><mi>t</mi><mo>(</mo><msub><mover><mi>q</mi><mo>¨</mo></mover><mi>n</mi></msub><mo>+</mo><msub><mover><mi>q</mi><mo>¨</mo></mover><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo></math>
       <p>Position moves with a second-order Taylor step. Velocity uses the average of the accelerations at both ends. When the forces depend only on position, like gravity on a free arm, the energy stays close to constant over long runs instead of drifting.</p>
     </section>
 
     <section class="algo">
-      <h3>RK4: four slopes, weighted</h3>
+      <h3>RK4</h3>
       <math display="block"><msub><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>n</mi></msub><mo>+</mo><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>6</mn></mfrac><mo>(</mo><msub><mi>k</mi><mn>1</mn></msub><mo>+</mo><mn>2</mn><msub><mi>k</mi><mn>2</mn></msub><mo>+</mo><mn>2</mn><msub><mi>k</mi><mn>3</mn></msub><mo>+</mo><msub><mi>k</mi><mn>4</mn></msub><mo>)</mo></math>
       <p><math><msub><mi>k</mi><mn>1</mn></msub></math> is the slope at the start, <math><msub><mi>k</mi><mn>2</mn></msub></math> and <math><msub><mi>k</mi><mn>3</mn></msub></math> are two estimates at the midpoint, each built from the one before, and <math><msub><mi>k</mi><mn>4</mn></msub></math> is the slope at the end. The weights cancel the error terms up to fourth order.</p>
     </section>

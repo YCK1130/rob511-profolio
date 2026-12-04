@@ -28,7 +28,7 @@
 
   <main>
     <p class="where"><span class="kind project">Project 0</span></p>
-    <h1>Nodes that talk through messages</h1>
+    <h1>Building a publish-subscribe message broker</h1>
     <p class="lead">A robot program is easier to build, test and replace when it's split into small programs that share nothing but messages. Every project on this site runs on one message system that I wrote from scratch. Here's how it works, and what went wrong while I built it.</p>
 
     <div class="prose">
@@ -37,7 +37,7 @@
       <p>This helps a lot in practice. If the planner crashes, the broker removes everything it owned and the other nodes keep running. In Project 6, I swapped the simulated joint states for a real arm's, and the 3-D viewer didn't change at all. Tests are easy to write too, since they connect to the broker the same way a real client does.</p>
       <p>ROS works this way too. My broker speaks a small subset of the rosbridge protocol, so the vocabulary is the same: nodes, topics, services.</p>
 
-      <h2>Two ways to talk</h2>
+      <h2>Topics and services</h2>
     </div>
     <figure class="diagram">
       <svg viewBox="0 0 960 250" role="img" aria-label="Left: a publisher sends one message to the broker, which copies it to three subscribers. Right: a caller sends a request through the broker to one provider, and the reply comes back the same way.">
@@ -95,7 +95,7 @@
       <p>A <strong>topic</strong> is a named stream. A publisher sends a message on <code>/joint_states</code>, and the broker copies it to every current subscriber. The publisher doesn't know who's listening, and a subscriber that joins late gets nothing from before it joined. I use topics for data that keeps flowing: joint states, poses, maps.</p>
       <p>A <strong>service</strong> is a named function. A client sends <code>call_service</code> with an id and arguments, one provider computes the answer, and the reply comes back with the same id. I use services for questions with one answer: plan this path, take this IK step.</p>
 
-      <h2>One JSON object per line</h2>
+      <h2>The message format</h2>
       <p>Every message is a single JSON object on one line, sent over a plain TCP connection to port 9095. A newline ends each message, and JSON escapes any newline inside a string, so I can split the stream into messages without length headers. Anything that can open a socket can join in, even <code>nc</code> typed by hand.</p>
     </div>
     <pre><code>→ {"op":"subscribe","topic":"/path","type":"nav_msgs/Path","id":"s1"}
@@ -153,19 +153,19 @@
       <p>Callers pick their own ids, so two callers can easily both use <code>"1"</code>. That's why the broker never passes a caller's id on. It mints its own id for each forwarded call, remembers which caller and which provider connection it belongs to, and puts the caller's id back on the reply.</p>
       <p>Each forwarded call waits on its own thread, so a slow provider only holds up its own callers. If the provider is missing, times out or disconnects, the caller still gets a reply with its own id and <code>result: false</code>.</p>
 
-      <h2>Knowing when a node is gone</h2>
+      <h2>Detecting nodes that stopped responding</h2>
       <p>A closed socket is easy to notice. A node that hangs with its socket still open isn't. So a node registers with a heartbeat timeout and sends a heartbeat every two thirds of that time. The broker checks every lease every 50 ms. When a lease runs out, the broker disconnects that node, tells its subscribers with a <code>node_disconnect</code> message that names the topics it published, and fails any call waiting on it right away instead of at its timeout.</p>
       <p>When a node registers, it also says how long its services may take. That lets a planner ask for more time than a quick lookup, without making every failure slow.</p>
 
-      <h2>State that outlives a message</h2>
+      <h2>The parameter server</h2>
       <p>Topics have no memory, so a node that starts after the robot description was published would never see it. So long-lived values like the URDF robot description live in a parameter server node. Each update increases the value's version number. Nodes that depend on it poll every 100 ms and rebuild only when the version changes, and replies say which version they were computed for.</p>
 
-      <h2>What went wrong, and what I changed</h2>
+      <h2>Bugs I ran into</h2>
       <p>Most of these problems showed up in tests that run many real clients against the broker at once, or in black-box tests that talk to it from outside.</p>
     </div>
 
     <section class="pitfall">
-      <h3>One lock around everything</h3>
+      <h3>A global lock blocked other connections</h3>
       <dl>
         <dt>Symptom</dt><dd>Under load, cheap heap service calls and plain publishes got stuck behind a slow A* search on another connection.</dd>
         <dt>Cause</dt><dd>Planning calls ran while holding the broker-wide lock, because they needed the map. The same lock guarded the subscriber table, so one long search blocked everyone.</dd>
@@ -174,7 +174,7 @@
     </section>
 
     <section class="pitfall">
-      <h3>A service nobody else could offer</h3>
+      <h3>Clients couldn't advertise services</h3>
       <dl>
         <dt>Symptom</dt><dd>A test client advertised its own <code>/echo</code> service, and a second client called it. No reply came within the test's 1.5 s deadline.</dd>
         <dt>Cause</dt><dd>My first broker only knew its own built-in services. It accepted <code>advertise_service</code> and then ignored it.</dd>
@@ -183,7 +183,7 @@
     </section>
 
     <section class="pitfall">
-      <h3>Replies from the wrong connection</h3>
+      <h3>Any connection could answer a call</h3>
       <dl>
         <dt>Symptom</dt><dd>Any connection could complete another client's call by sending a <code>service_response</code> with a guessed id.</dd>
         <dt>Cause</dt><dd>I matched replies by id alone, and the broker's ids are small counting numbers.</dd>
@@ -192,7 +192,7 @@
     </section>
 
     <section class="pitfall">
-      <h3>Waiting longer than the caller</h3>
+      <h3>The broker waited longer than the caller</h3>
       <dl>
         <dt>Symptom</dt><dd>When a provider never answered, the caller gave up before the broker did, so it never saw the clean failure reply.</dd>
         <dt>Cause</dt><dd>Forwarded calls waited 5 s. Clients typically wait about 1.5 s.</dd>
@@ -201,7 +201,7 @@
     </section>
 
     <section class="pitfall">
-      <h3>Two maps at the same moment</h3>
+      <h3>Two clients publishing maps at once</h3>
       <dl>
         <dt>Symptom</dt><dd>With two clients publishing different maps at nearly the same time, 10 of 300 plans failed, because a client planned on the other client's map.</dd>
         <dt>Cause</dt><dd>There's one shared <code>/map</code> topic, and the last publish wins.</dd>
@@ -210,7 +210,7 @@
     </section>
 
     <section class="pitfall">
-      <h3>Dropping a node because it was busy</h3>
+      <h3>Busy nodes were treated as dead</h3>
       <dl>
         <dt>Symptom</dt><dd>A node busy with a long service call can send its heartbeat late, and the broker could expire it in the middle of the very call it was answering.</dd>
         <dt>Cause</dt><dd>Heartbeats share the node's single connection with its replies.</dd>
@@ -219,7 +219,7 @@
     </section>
 
     <section class="pitfall">
-      <h3>Nodes that start before the broker</h3>
+      <h3>Nodes starting before the broker</h3>
       <dl>
         <dt>Symptom</dt><dd><code>make run</code> starts the broker and every node at the same moment, and a node that won the race found nothing listening.</dd>
         <dt>Fix</dt><dd>Nodes now retry the connection every 10 ms until the broker is up, then register.</dd>
@@ -227,7 +227,7 @@
     </section>
 
     <section class="pitfall">
-      <h3>Large messages</h3>
+      <h3>Large maps were slow</h3>
       <dl>
         <dt>Symptom</dt><dd>A 500 × 500 map is a single line of hundreds of kilobytes. In the Python version of the runtime, one plan on it took 7.9 s.</dd>
         <dt>Cause</dt><dd>Most of the time went into encoding JSON, even for publishes that no one had subscribed to.</dd>

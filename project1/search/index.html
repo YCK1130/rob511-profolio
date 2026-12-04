@@ -36,7 +36,7 @@
       <p>An occupancy grid stores one value per cell, from 0 for surely free to 100 for surely occupied. I treat every free cell as a vertex of a graph. Each one connects to its four neighbours (up, down, left and right) with a cost of one move. A path is a chain of neighbouring free cells, and the shortest path is the one with the fewest moves.</p>
       <p>The map also has an origin and a resolution, so I can turn a pose in metres into a cell and back. I plan in cells, then turn the answer back into poses at the cell centres.</p>
 
-      <h2>Three searches, one loop</h2>
+      <h2>BFS, Dijkstra and A*</h2>
       <p>Breadth-first search, Dijkstra's algorithm and A* share the same loop. We take a cell out of the open set, close it, and put its unvisited neighbours in. They differ only in which cell comes out next.</p>
     </div>
     <pre><code>open ← {start}
@@ -59,7 +59,7 @@ while open is not empty:
     </div>
 
     <div class="prose">
-      <h2>Cost so far plus an estimate</h2>
+      <h2>The A* heuristic</h2>
       <p>A* ranks each open cell by</p>
       <math display="block"><mi>f</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mi>g</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>+</mo><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo></math>
       <p>where <math><mi>g</mi></math> is the number of moves already taken from the start and <math><mi>h</mi></math> estimates the moves still needed to reach the goal. Breadth-first search and Dijkstra ignore where the goal is and spread out evenly. A* leans toward it.</p>
@@ -102,7 +102,7 @@ while open is not empty:
       <h2>Breaking ties</h2>
       <p>On open ground, many cells share the same <math><mi>f</mi></math>. Among them, I take the one with the larger <math><mi>g</mi></math> first, which is the one closer to the goal. That makes the search dive forward instead of fanning out sideways. The path length doesn't change, only the work needed to find it.</p>
 
-      <h2>The open set is a priority queue</h2>
+      <h2>The open set as a priority queue</h2>
       <p>The open set has to hand back the smallest <math><mi>f</mi></math> quickly, so I use a binary min-heap. It's an array where the parent of slot <math><mi>i</mi></math> is slot <math><mo>⌊</mo><mo>(</mo><mi>i</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn><mo>⌋</mo></math>, and both inserting and removing the smallest take <math><mi>O</mi><mo>(</mo><mi>log</mi><mi>n</mi><mo>)</mo></math>.</p>
       <p>When a cell is found again through a cheaper route, its priority should drop. Finding the cell inside the heap is awkward, so I push a second entry and skip any stale entry when it comes out. That's called lazy deletion, and it costs only a few extra heap entries.</p>
     </div>

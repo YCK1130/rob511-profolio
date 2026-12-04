@@ -35,19 +35,19 @@
       <h2>Use the measured state</h2>
       <p>In a simulator, the commanded pose and the actual pose are the same number. On hardware they drift apart. The arm lags behind its goal, sags under load, or stops against something. So I treat the robot's own reported state as the single source of truth. Displays, planners and controllers all read the measured state, and nothing in my software keeps its own idea of where the robot "should" be.</p>
 
-      <h2>Close the loop over the network</h2>
+      <h2>Closed-loop waypoint following</h2>
       <p>Sending a whole path at once and hoping is open-loop control. If the robot slips, nothing notices. So I send one waypoint at a time and watch the measured pose. I only send the next waypoint once the robot has actually arrived within a tolerance. If a waypoint isn't reached within a time limit, the mission ends instead of letting the robot wander.</p>
 
-      <h2>Keep every command inside safe limits</h2>
+      <h2>Safe command limits</h2>
       <p>I clamp every command to the joint limits before it goes out, even when it comes from a planner I trust. Commands are rate-limited, so a fast slider in the browser can't flood the robot's driver. I send nothing until the robot has reported its state, so the first command starts from where the robot really is instead of a default pose. Turning off motor torque lets an arm fall, so that button needs a second press to confirm.</p>
 
-      <h2>Leave room around obstacles</h2>
+      <h2>Obstacle clearance</h2>
       <p>A planner that treats the robot as a point will happily route it along the edge of a wall. So I grow every obstacle by the robot's radius plus a margin. This is the same idea as <a href="../../project5/configuration-space/">configuration space</a>. In the grown map, a round robot really is a point, and any path the planner finds keeps its body clear.</p>
 
       <h2>Stopping</h2>
       <p>On a real robot, several layers may be issuing commands at once: a mission sequencer, a path controller, a velocity loop. A single zero-velocity command only stops the layer it reaches, and the next layer up keeps sending its own commands. So a real stop has to end the mission and clear what the controller is following. Only then do I command zero velocity, and I do it more than once.</p>
 
-      <h2>Test without the robot</h2>
+      <h2>Testing without the robot</h2>
       <p>Hardware time is scarce, and bugs found on hardware can be expensive. I wrote a fake server that speaks the robot's exact protocol. With it, the real runtime runs end to end in an ordinary test, with no robot attached. I only need the real robot to confirm what the tests already show.</p>
     </div>
 

@@ -29,7 +29,7 @@
 
   <main>
     <p class="where"><span class="kind project">Project 4</span></p>
-    <h1>A Jacobian IK solver for any robot</h1>
+    <h1>Inverse kinematics with the Jacobian</h1>
     <p class="lead">Give the runtime a target for the gripper and it works out joint angles that reach it, one small step at a time. It works for any chain in a URDF, and if the target is out of reach, it tells you.</p>
 
     <aside class="builds-on">
@@ -81,12 +81,12 @@
     </div>
 
     <section class="algo">
-      <h3>Columns from one walk down the chain</h3>
+      <h3>Building the Jacobian</h3>
       <p>To build the Jacobian, I walk the chain once from the root to the chosen link with the forward kinematics from Project 3, noting each joint's axis and position in world coordinates. Joints off that chain get a zero column. A unit test compares every column with a finite-difference estimate.</p>
     </section>
 
     <section class="algo">
-      <h3>Solving without a linear algebra library</h3>
+      <h3>Solving the linear system</h3>
       <p>The pseudoinverse and damped least squares use the same routine. It breaks the symmetric matrix <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi></math> into eigenvalues with Jacobi rotations and inverts them one at a time. Tiny eigenvalues are dropped, so with λ = 0 you get the true pseudoinverse instead of a division by zero.</p>
     </section>
 

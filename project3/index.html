@@ -28,7 +28,7 @@
 
   <main>
     <p class="where"><span class="kind project">Project 3</span></p>
-    <h1>Forward kinematics: two arms dancing</h1>
+    <h1>Forward kinematics for a two-arm robot</h1>
     <p class="lead">This is where the runtime learns what a robot looks like. It reads a URDF description and works out where every link is. To show it off, I made two robot arms dance to a song.</p>
 
     <aside class="builds-on">
@@ -83,7 +83,7 @@
     </section>
 
     <section class="algo">
-      <h3>A viewer that does no kinematics</h3>
+      <h3>The 3-D viewer</h3>
       <p>The drawing happens in a separate three.js page that talks to the runtime like any other client. Browsers can't open raw TCP sockets, so it goes through a small bridge that relays the protocol over a WebSocket. For each link it loads the matrix from <code>/xform_world</code> and places the link's mesh at its URDF visual origin. One −90° rotation about <math><mi>x</mi></math> converts the robot's <math><mi>z</mi></math>-up frame to three.js's <math><mi>y</mi></math>-up frame.</p>
     </section>
 

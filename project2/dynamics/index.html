@@ -32,7 +32,7 @@
     <p class="lead">To simulate an arm, I need to know how it accelerates under the torques at its joints. The Lagrangian method gets me there from two things that are easy to write down: kinetic energy and potential energy.</p>
 
     <div class="prose">
-      <h2>One link first</h2>
+      <h2>A single link</h2>
       <p>Let's start with a single uniform rod of mass <math><mi>m</mi></math> and length <math><mi>l</mi></math>. It hangs from a motor at one end. Its angle from straight down is <math><mi>θ</mi></math>, and the motor applies a torque <math><mi>τ</mi></math>.</p>
     </div>
     <figure class="diagram">
@@ -79,7 +79,7 @@
       <math display="block"><mover><mi>q</mi><mo>¨</mo></mover><mo>=</mo><msup><mi>M</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mi>q</mi><mo>)</mo><mo>(</mo><mi>τ</mi><mo>−</mo><mi>C</mi><mover><mi>q</mi><mo>˙</mo></mover><mo>−</mo><mi>G</mi><mo>)</mo></math>
       <p>I never form the inverse. Each step solves the linear system <math><mi>M</mi><mover><mi>q</mi><mo>¨</mo></mover><mo>=</mo><mi>b</mi></math> directly, by elimination. Since <math><mi>M</mi></math> is positive definite, the system always has exactly one answer.</p>
 
-      <h2>A check by hand</h2>
+      <h2>Checking it by hand</h2>
       <p>When the arm is held still, velocity and acceleration are both zero, so the equation reduces to</p>
       <math display="block"><mi>τ</mi><mo>=</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math>
       <p>The torque needed to hold a pose is exactly the gravity term. So there's an easy test for any simulator with a controller. Hold a pose, read the torque, and compare it with <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> worked out on paper.</p>
