@@ -42,7 +42,7 @@
   --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --body: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-  --wide: 60rem;
+  --wide: 70rem;
   --text: var(--wide);
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
 }
@@ -299,3 +299,23 @@ main .steps p { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
 main code { hyphens: none; -webkit-hyphens: none; white-space: nowrap; }
 main pre code { white-space: pre; }
 main .pitfall dd { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+
+.projects-index { list-style: none; padding: 0; margin: 2rem 0 0; border-top: 1px solid var(--rule); }
+.projects-index > li { margin: 0; padding: 1.75rem 0; border-bottom: 1px solid var(--rule); }
+.proj-link { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 1.25rem; color: inherit; text-decoration: none; }
+.proj-link .kind { grid-row: span 2; justify-self: start; align-self: start; margin-top: 0.4rem; }
+.proj-link h2 { margin: 0; font-size: 1.5rem; }
+.proj-link p { margin: 0; color: var(--slate); }
+.proj-link:hover h2, .proj-link:focus-visible h2 { color: var(--ember); }
+.uses { margin: 1rem 0 0 8.75rem; padding: 0.9rem 1.1rem; background: var(--mist); border-radius: 8px; }
+.uses-label { display: block; font: 600 0.85rem/1.2 var(--display); color: var(--slate); margin-bottom: 0.5rem; }
+.uses ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
+.uses li { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; }
+.uses a { font-weight: 600; }
+.uses .d { color: var(--slate); font-size: 0.95rem; }
+main .projects-index p, main .uses li { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+@media (max-width: 40rem) {
+  .proj-link { grid-template-columns: minmax(0, 1fr); }
+  .proj-link .kind { grid-row: auto; margin: 0 0 0.35rem; }
+  .uses { margin-left: 0; }
+}

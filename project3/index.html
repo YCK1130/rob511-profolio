@@ -12,28 +12,30 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../#part-1">Messages and search</a></li>
-        <li><a href="../#part-2">Dynamics and control</a></li>
-        <li><a href="../#part-3" aria-current="true">Kinematics</a></li>
-        <li><a href="../#part-4">Motion planning</a></li>
-        <li><a href="../#part-5">Real robots</a></li>
+        <li><a href="../project0/">Message broker</a></li>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/" aria-current="page">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind project">Project 3</span><a href="../#part-3">Part 3: Kinematics</a></p>
+    <p class="where"><span class="kind project">Project 3</span></p>
     <h1>Forward kinematics: two arms dancing</h1>
     <p class="lead">This is where the runtime learns what a robot looks like. It reads a URDF description and works out where every link is. To show it off, I made two robot arms dance to a song.</p>
 
     <aside class="builds-on">
-      <h2>Ideas tested here</h2>
+      <h2>Knowledge used here</h2>
       <ul>
-        <li><a href="../concepts/transforms/">Rigid transforms</a>: URDF joints, homogeneous transforms and a walk over the kinematic tree</li>
-        <li><a href="../concepts/messaging/">Nodes and messages</a>: joint states and link poses flow between separate nodes, and the robot description lives in a parameter server</li>
+        <li><a href="transforms/">Rigid transforms</a>: URDF joints, homogeneous transforms and a walk over the kinematic tree</li>
+        <li><a href="../project0/">Project 0: message broker</a>: joint states and link poses flow between separate nodes, and the robot description lives in a parameter server</li>
       </ul>
     </aside>
 
@@ -90,9 +92,9 @@
       <p>The viewer knows nothing about joints, so a wrong transform would show up right away as a link floating off or pointing the wrong way. Through the whole dance, all 34 links stay attached. The live version above runs the same drawing code on poses I recorded from <code>/xform_world</code>, so it works as a static page.</p>
     </div>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../concepts/transforms/"><span class="k">Previous</span><span class="v">Rigid transforms</span></a>
-      <a class="next" href="../concepts/inverse-kinematics/"><span class="k">Next</span><span class="v">Inverse kinematics</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../project2/control/"><span class="k">Previous</span><span class="v">Feedback control</span></a>
+      <a class="next" href="transforms/"><span class="k">Next</span><span class="v">Rigid transforms</span></a>
     </nav>
   </main>
 

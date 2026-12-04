@@ -13,28 +13,30 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../#part-1">Messages and search</a></li>
-        <li><a href="../#part-2">Dynamics and control</a></li>
-        <li><a href="../#part-3" aria-current="true">Kinematics</a></li>
-        <li><a href="../#part-4">Motion planning</a></li>
-        <li><a href="../#part-5">Real robots</a></li>
+        <li><a href="../project0/">Message broker</a></li>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/" aria-current="page">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind project">Project 4</span><a href="../#part-3">Part 3: Kinematics</a></p>
+    <p class="where"><span class="kind project">Project 4</span></p>
     <h1>A Jacobian IK solver for any robot</h1>
     <p class="lead">Give the runtime a target for the gripper and it works out joint angles that reach it, one small step at a time. It works for any chain in a URDF, and if the target is out of reach, it tells you.</p>
 
     <aside class="builds-on">
-      <h2>Ideas tested here</h2>
+      <h2>Knowledge used here</h2>
       <ul>
-        <li><a href="../concepts/inverse-kinematics/">Inverse kinematics</a>: the Jacobian, three step rules, and the singularity of a straight arm</li>
-        <li><a href="../concepts/transforms/">Rigid transforms</a>: every Jacobian column is built from the forward kinematics</li>
+        <li><a href="inverse-kinematics/">Inverse kinematics</a>: the Jacobian, three step rules, and the singularity of a straight arm</li>
+        <li><a href="../project3/transforms/">Rigid transforms</a>: every Jacobian column is built from the forward kinematics</li>
       </ul>
     </aside>
 
@@ -94,9 +96,9 @@
       <p>I wrote two independent implementations and ran the same black-box tests on both, including one with a full Fetch robot. A harness runs them side by side and checks that their answers agree to 1e-9. They only disagree on solves that never converge, where tiny rounding differences grow into different paths.</p>
     </div>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../concepts/inverse-kinematics/"><span class="k">Previous</span><span class="v">Inverse kinematics</span></a>
-      <a class="next" href="../concepts/configuration-space/"><span class="k">Next</span><span class="v">Configuration space</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../project3/transforms/"><span class="k">Previous</span><span class="v">Rigid transforms</span></a>
+      <a class="next" href="inverse-kinematics/"><span class="k">Next</span><span class="v">Inverse kinematics</span></a>
     </nav>
   </main>
 

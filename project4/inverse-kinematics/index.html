@@ -12,26 +12,28 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1">Messages and search</a></li>
-        <li><a href="../../#part-2">Dynamics and control</a></li>
-        <li><a href="../../#part-3" aria-current="true">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/">Path planning</a></li>
+        <li><a href="../../project2/">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/" aria-current="true">Inverse kinematics</a></li>
+        <li><a href="../../project5/">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 7 of 10</span><a href="../../#part-3">Part 3: Kinematics</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 4: Jacobian IK solver</a></p>
     <h1>Inverse kinematics</h1>
     <p class="lead">Forward kinematics takes joint angles and gives me the gripper's pose. Inverse kinematics goes the other way, and it's harder, because there may be many answers or none at all. The Jacobian lets me break it into many small steps, and each one is easy.</p>
 
     <div class="prose">
       <h2>Why not solve it directly</h2>
-      <p>For some arms, you can write the joint angles in closed form with a page of trigonometry. That formula only fits that one arm. My solver has to work for any chain I read from a URDF. So it starts from the current pose, takes a small step that reduces the error, and repeats.</p>
+      <p>For some arms, the joint angles have a closed form that takes a page of trigonometry. That formula only fits that one arm. My solver has to work for any chain I read from a URDF. So it starts from the current pose, takes a small step that reduces the error, and repeats.</p>
 
       <h2>The Jacobian</h2>
       <p>Near any pose, the gripper's velocity is a linear function of the joint velocities.</p>
@@ -41,7 +43,7 @@
       <p>When joint <math><mi>i</mi></math> turns, the gripper swings around that joint's axis. It moves at right angles to both the axis and the lever arm from the joint to the gripper. A sliding joint just moves it along the axis.</p>
 
       <h2>One step at a time</h2>
-      <p>Let <math><mi>e</mi></math> be the error between the target and the gripper, and <math><mi>α</mi></math> a step length. Each method below solves <math><mi>J</mi><mi>Δ</mi><mi>q</mi><mo>≈</mo><mi>e</mi></math> in its own way. After each solve, the solver applies <math><mi>Δ</mi><mi>q</mi></math> and recomputes the forward kinematics. It repeats until the error is within tolerance or it runs out of steps.</p>
+      <p>Let <math><mi>e</mi></math> be the error between the target and the gripper, and <math><mi>α</mi></math> a step length. Each method below solves <math><mi>J</mi><mi>Δ</mi><mi>q</mi><mo>≈</mo><mi>e</mi></math> in its own way. Then it applies <math><mi>Δ</mi><mi>q</mi></math>, recomputes the forward kinematics, and repeats until the error is within tolerance or the steps run out.</p>
     </div>
     <div class="table-wrap">
       <table>
@@ -57,20 +59,20 @@
     <div class="prose">
       <h2>Singularities</h2>
       <p>When the arm is stretched out straight, no joint motion can move the gripper further along the arm. <math><mi>J</mi></math> loses rank, and one eigenvalue of <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup></math> goes to zero. The pseudoinverse divides by that eigenvalue. So a tiny error in that direction turns into a huge joint step.</p>
-      <p>Damping adds <math><msup><mi>λ</mi><mn>2</mn></msup></math> to every eigenvalue. Far from a singularity, this barely changes the step. Near one, it caps the step at a sensible size. It does converge a little more slowly near the target. A larger <math><mi>λ</mi></math> is steadier but slower.</p>
+      <p>Damping adds <math><msup><mi>λ</mi><mn>2</mn></msup></math> to every eigenvalue. Far from a singularity, this barely changes the step. Near one, it caps the step at a sensible size. The cost is slightly slower convergence near the target. A larger <math><mi>λ</mi></math> is steadier but slower.</p>
 
       <h2>Orientation as well as position</h2>
       <p>For a full pose target, the gripper also has to turn to the right orientation. The rotation it still needs is <math><msub><mi>R</mi><mtext>target</mtext></msub><msubsup><mi>R</mi><mtext>end</mtext><mi>T</mi></msubsup></math>. I write it as a rotation vector, an axis scaled by an angle. That gives three elements that line up with the angular rows of <math><mi>J</mi></math>. I stack them under the position error to get the six-element <math><mi>e</mi></math>.</p>
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project4/">Project 4</a>, I run all three methods on the same arm. With a target in reach, the pseudoinverse ends 0.2 mm away and damped least squares ends 0.3 mm away. The transpose is still 3.8 mm away after 80 steps. With the target out of reach, the pseudoinverse thrashes its joints by up to 2.48 rad, and damping keeps them calm.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 4</a>, I run all three methods on the same arm. With a target in reach, the pseudoinverse ends 0.2 mm away and damped least squares ends 0.3 mm away. The transpose is still 3.8 mm away after 80 steps. With the target out of reach, the pseudoinverse thrashes its joints by up to 2.48 rad, and damping keeps them calm.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../project3/"><span class="k">Previous</span><span class="v">Project 3: Forward kinematics</span></a>
-      <a class="next" href="../../project4/"><span class="k">Next</span><span class="v">Project 4: Jacobian IK solver</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../"><span class="k">Previous</span><span class="v">Project 4: Jacobian IK solver</span></a>
+      <a class="next" href="../../project5/"><span class="k">Next</span><span class="v">Project 5: RRT-Connect planner</span></a>
     </nav>
   </main>
 

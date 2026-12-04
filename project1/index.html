@@ -13,28 +13,30 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../#part-1" aria-current="true">Messages and search</a></li>
-        <li><a href="../#part-2">Dynamics and control</a></li>
-        <li><a href="../#part-3">Kinematics</a></li>
-        <li><a href="../#part-4">Motion planning</a></li>
-        <li><a href="../#part-5">Real robots</a></li>
+        <li><a href="../project0/">Message broker</a></li>
+        <li><a href="../project1/" aria-current="page">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind project">Project 1</span><a href="../#part-1">Part 1: Messages and search</a></p>
+    <p class="where"><span class="kind project">Project 1</span></p>
     <h1>An A* planner behind a message broker</h1>
     <p class="lead">This is the first thing I built on top of my own message broker: a node that finds the shortest path across a grid map. Every map, request and path goes through the broker as a single line of JSON.</p>
 
     <aside class="builds-on">
-      <h2>Ideas tested here</h2>
+      <h2>Knowledge used here</h2>
       <ul>
-        <li><a href="../concepts/messaging/">Nodes and messages</a>: the broker, and the nodes that publish the map and answer planning calls</li>
-        <li><a href="../concepts/search/">Searching a grid</a>: A* with the Manhattan heuristic and a binary heap</li>
+        <li><a href="../project0/">Project 0: message broker</a>: the broker, and the nodes that publish the map and answer planning calls</li>
+        <li><a href="search/">Searching a grid</a>: A* with the Manhattan heuristic and a binary heap</li>
       </ul>
     </aside>
 
@@ -112,7 +114,7 @@
 
     <section class="algo">
       <h3>The broker</h3>
-      <p>The broker, the map publisher and the planner are separate programs, and <code>make run</code> starts them all at once. Most of the bugs on the <a href="../concepts/messaging/">messages page</a> showed up while I was building this project, a lot of them in the stress tests.</p>
+      <p>The broker, the map publisher and the planner are separate programs, and <code>make run</code> starts them all at once. Most of the bugs on <a href="../project0/">Project 0</a> showed up while I was building this project, a lot of them in the stress tests.</p>
     </section>
 
     <div class="prose">
@@ -121,9 +123,9 @@
       <p>To check correctness, I compared A* path lengths with breadth-first search on 300 random mazes, and checked that every path is connected, starts and ends in the right cells, and never goes through a wall. The integration tests start the real broker and nodes, then hit them with bad requests and many clients at once.</p>
     </div>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../concepts/search/"><span class="k">Previous</span><span class="v">Searching a grid</span></a>
-      <a class="next" href="../concepts/dynamics/"><span class="k">Next</span><span class="v">Equations of motion</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../project0/"><span class="k">Previous</span><span class="v">Project 0: Message broker</span></a>
+      <a class="next" href="search/"><span class="k">Next</span><span class="v">Searching a grid</span></a>
     </nav>
   </main>
 

@@ -12,26 +12,28 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="../../">Robotics from Scratch</a>
       <ol>
-        <li><a href="../../#part-1" aria-current="true">Messages and search</a></li>
-        <li><a href="../../#part-2">Dynamics and control</a></li>
-        <li><a href="../../#part-3">Kinematics</a></li>
-        <li><a href="../../#part-4">Motion planning</a></li>
-        <li><a href="../../#part-5">Real robots</a></li>
+        <li><a href="../../project0/">Message broker</a></li>
+        <li><a href="../../project1/" aria-current="true">Path planning</a></li>
+        <li><a href="../../project2/">Pendularm</a></li>
+        <li><a href="../../project3/">Forward kinematics</a></li>
+        <li><a href="../../project4/">Inverse kinematics</a></li>
+        <li><a href="../../project5/">Motion planning</a></li>
+        <li><a href="../../project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <p class="where"><span class="kind">Concept 2 of 10</span><a href="../../#part-1">Part 1: Messages and search</a></p>
+    <p class="where"><span class="kind">Knowledge</span><a href="../">Used in Project 1: A* path planner</a></p>
     <h1>Searching a grid</h1>
     <p class="lead">To plan a path across a map, I treat the map as a graph and search it. The order I explore cells in decides how much work the search does, and whether the path it finds is the shortest.</p>
 
     <div class="prose">
       <h2>A map is a graph</h2>
-      <p>An occupancy grid stores one value per cell, from 0 for surely free to 100 for surely occupied. I treat every free cell as a vertex of a graph. It connects to its four neighbours (up, down, left and right) with a cost of one move. A path is a chain of neighbouring free cells, and the shortest path is the one with the fewest moves.</p>
+      <p>An occupancy grid stores one value per cell, from 0 for surely free to 100 for surely occupied. I treat every free cell as a vertex of a graph. Each one connects to its four neighbours (up, down, left and right) with a cost of one move. A path is a chain of neighbouring free cells, and the shortest path is the one with the fewest moves.</p>
       <p>The map also has an origin and a resolution, so I can turn a pose in metres into a cell and back. I plan in cells, then turn the answer back into poses at the cell centres.</p>
 
       <h2>Three searches, one loop</h2>
@@ -101,18 +103,18 @@ while open is not empty:
       <p>On open ground, many cells share the same <math><mi>f</mi></math>. Among them, I take the one with the larger <math><mi>g</mi></math> first, which is the one closer to the goal. That makes the search dive forward instead of fanning out sideways. The path length doesn't change, only the work needed to find it.</p>
 
       <h2>The open set is a priority queue</h2>
-      <p>The open set has to hand back the smallest <math><mi>f</mi></math> quickly, so I used a binary min-heap. It's an array where the parent of slot <math><mi>i</mi></math> is slot <math><mo>⌊</mo><mo>(</mo><mi>i</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn><mo>⌋</mo></math>, and both inserting and removing the smallest take <math><mi>O</mi><mo>(</mo><mi>log</mi><mi>n</mi><mo>)</mo></math>.</p>
+      <p>The open set has to hand back the smallest <math><mi>f</mi></math> quickly, so I use a binary min-heap. It's an array where the parent of slot <math><mi>i</mi></math> is slot <math><mo>⌊</mo><mo>(</mo><mi>i</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn><mo>⌋</mo></math>, and both inserting and removing the smallest take <math><mi>O</mi><mo>(</mo><mi>log</mi><mi>n</mi><mo>)</mo></math>.</p>
       <p>When a cell is found again through a cheaper route, its priority should drop. Finding the cell inside the heap is awkward, so I push a second entry and skip any stale entry when it comes out. That's called lazy deletion, and it costs only a few extra heap entries.</p>
     </div>
 
     <aside class="tested">
-      <h2>Where this is tested</h2>
-      <p>In <a href="../../project1/">Project 1</a>, on a 48 × 28 map, A* expanded 515 cells to find an 85-move path. Breadth-first search, which also finds a shortest path on this grid, expanded 995.</p>
+      <h2>Where I used this</h2>
+      <p>In <a href="../">Project 1</a>, on a 48 × 28 map, A* expanded 515 cells to find an 85-move path. Breadth-first search, which also finds a shortest path on this grid, expanded 995.</p>
     </aside>
 
-    <nav class="pager" aria-label="Previous and next step">
-      <a href="../../concepts/messaging/"><span class="k">Previous</span><span class="v">Nodes and messages</span></a>
-      <a class="next" href="../../project1/"><span class="k">Next</span><span class="v">Project 1: A* path planner</span></a>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="../"><span class="k">Previous</span><span class="v">Project 1: A* path planner</span></a>
+      <a class="next" href="../../project2/"><span class="k">Next</span><span class="v">Project 2: Pendularm</span></a>
     </nav>
   </main>
 

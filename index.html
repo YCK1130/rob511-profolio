@@ -12,14 +12,16 @@
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Parts">
+    <nav aria-label="Projects">
       <a class="home" href="./" aria-current="page">Robotics from Scratch</a>
       <ol>
-        <li><a href="#part-1">Messages and search</a></li>
-        <li><a href="#part-2">Dynamics and control</a></li>
-        <li><a href="#part-3">Kinematics</a></li>
-        <li><a href="#part-4">Motion planning</a></li>
-        <li><a href="#part-5">Real robots</a></li>
+        <li><a href="project0/">Message broker</a></li>
+        <li><a href="project1/">Path planning</a></li>
+        <li><a href="project2/">Pendularm</a></li>
+        <li><a href="project3/">Forward kinematics</a></li>
+        <li><a href="project4/">Inverse kinematics</a></li>
+        <li><a href="project5/">Motion planning</a></li>
+        <li><a href="project6/">Real robots</a></li>
       </ol>
     </nav>
   </header>
@@ -54,155 +56,99 @@
     </figure>
 
     <div class="how-to-read">
-      <p>Each part starts with the theory and ends with a project where I built it. The project pages show whether my results matched what the theory predicted.</p>
+      <p>Each project below is something I built and tested. Under each one are the pages with the background it needs, if you want the theory behind it.</p>
     </div>
 
-    <section class="part" id="part-1" aria-labelledby="part-1-title">
-      <h2 id="part-1-title"><span class="n">1</span>Messages and search</h2>
-      <p>A robot is many programs sharing messages. The first step is the message system itself, then the first thing worth sending through it: a shortest path across a map.</p>
-      <ol class="steps">
-        <li class="step">
-          <a href="concepts/messaging/">
-            <span class="kind">Concept</span>
-            <h3>Nodes and messages</h3>
-            <p>How separate programs share one robot through topics and services, how my broker works, and what broke along the way.</p>
-          </a>
-        </li>
-        <li class="step">
-          <a href="concepts/search/">
-            <span class="kind">Concept</span>
-            <h3>Searching a grid</h3>
-            <p>A map becomes a graph. BFS, Dijkstra and A* differ only in which cell they explore next.</p>
-          </a>
-        </li>
-        <li class="step project">
-          <a href="project1/">
-            <span class="kind">Project 1</span>
-            <h3>A* path planner</h3>
-            <p>An A* planner node behind my broker, recorded expanding half as many cells as breadth-first search.</p>
-          </a>
-        </li>
-      </ol>
-    </section>
-
-    <section class="part" id="part-2" aria-labelledby="part-2-title">
-      <h2 id="part-2-title"><span class="n">2</span>Dynamics and control</h2>
-      <p>To control an arm you need to predict how it moves. These steps derive its equations of motion, step them forward in time, and close the loop with a controller.</p>
-      <ol class="steps">
-        <li class="step">
-          <a href="concepts/dynamics/">
-            <span class="kind">Concept</span>
-            <h3>Equations of motion</h3>
-            <p>From kinetic and potential energy to the manipulator equation, and how to solve it for acceleration.</p>
-          </a>
-        </li>
-        <li class="step">
-          <a href="concepts/integration/">
-            <span class="kind">Concept</span>
-            <h3>Numerical integration</h3>
-            <p>Euler, midpoint, Verlet and RK4: four ways to step a simulation forward, and how fast each one drifts.</p>
-          </a>
-        </li>
-        <li class="step">
-          <a href="concepts/control/">
-            <span class="kind">Concept</span>
-            <h3>Feedback control</h3>
-            <p>Why a PD controller sags under gravity, and how the integral term and anti-windup fix it.</p>
-          </a>
-        </li>
-        <li class="step project">
-          <a href="project2/">
-            <span class="kind">Project 2</span>
-            <h3>Pendularm</h3>
-            <p>A simulated arm under gravity, held at its target by PID control, with the holding torque checked by hand.</p>
-          </a>
-        </li>
-      </ol>
-    </section>
-
-    <section class="part" id="part-3" aria-labelledby="part-3-title">
-      <h2 id="part-3-title"><span class="n">3</span>Kinematics</h2>
-      <p>Kinematics links joint angles to where the robot actually is. Forward kinematics goes from angles to poses, and inverse kinematics goes back.</p>
-      <ol class="steps">
-        <li class="step">
-          <a href="concepts/transforms/">
-            <span class="kind">Concept</span>
-            <h3>Rigid transforms</h3>
-            <p>Homogeneous transforms, joints and kinematic trees: how joint angles become link poses.</p>
-          </a>
-        </li>
-        <li class="step project">
-          <a href="project3/">
-            <span class="kind">Project 3</span>
-            <h3>Forward kinematics</h3>
-            <p>A URDF reader and forward kinematics runtime driving two arms through a dance.</p>
-          </a>
-        </li>
-        <li class="step">
-          <a href="concepts/inverse-kinematics/">
-            <span class="kind">Concept</span>
-            <h3>Inverse kinematics</h3>
-            <p>The Jacobian, three ways to turn an error into a step, and what happens at a singularity.</p>
-          </a>
-        </li>
-        <li class="step project">
-          <a href="project4/">
-            <span class="kind">Project 4</span>
-            <h3>Jacobian IK solver</h3>
-            <p>Transpose, pseudoinverse and damped least squares on a real solver, reachable and out of reach.</p>
-          </a>
-        </li>
-      </ol>
-    </section>
-
-    <section class="part" id="part-4" aria-labelledby="part-4-title">
-      <h2 id="part-4-title"><span class="n">4</span>Motion planning</h2>
-      <p>Reaching a target is not enough if the arm hits something on the way. These steps plan whole motions that stay clear of obstacles.</p>
-      <ol class="steps">
-        <li class="step">
-          <a href="concepts/configuration-space/">
-            <span class="kind">Concept</span>
-            <h3>Configuration space</h3>
-            <p>Planning for a whole arm as a single point, and testing poses and motions for collisions.</p>
-          </a>
-        </li>
-        <li class="step">
-          <a href="concepts/sampling/">
-            <span class="kind">Concept</span>
-            <h3>Sampling-based planning</h3>
-            <p>Why grids fail in many dimensions, and how RRT and RRT-Connect explore with random samples.</p>
-          </a>
-        </li>
-        <li class="step project">
-          <a href="project5/">
-            <span class="kind">Project 5</span>
-            <h3>RRT-Connect planner</h3>
-            <p>Two trees growing toward each other in a 2-D world and in an arm's configuration space.</p>
-          </a>
-        </li>
-      </ol>
-    </section>
-
-    <section class="part" id="part-5" aria-labelledby="part-5-title">
-      <h2 id="part-5-title"><span class="n">5</span>Real robots</h2>
-      <p>The last step takes the same runtime off the simulator and onto a real mobile robot and a real arm.</p>
-      <ol class="steps">
-        <li class="step">
-          <a href="concepts/hardware/">
-            <span class="kind">Concept</span>
-            <h3>From simulation to hardware</h3>
-            <p>What changes when the robot is real: measured state, safe commands, stopping, and testing without hardware.</p>
-          </a>
-        </li>
-        <li class="step project">
-          <a href="project6/">
-            <span class="kind">Project 6</span>
-            <h3>Real robots</h3>
-            <p>The same runtime driving a real MBot Omni and a real RX200 arm from the browser.</p>
-          </a>
-        </li>
-      </ol>
-    </section>
+    <ol class="projects-index">
+      <li>
+        <a class="proj-link" href="project0/">
+          <span class="kind project">Project 0</span>
+          <h2>Message broker</h2>
+          <p>A publish-subscribe broker that every later project runs on, and the bugs I hit while building it.</p>
+        </a>
+      </li>
+      <li>
+        <a class="proj-link" href="project1/">
+          <span class="kind project">Project 1</span>
+          <h2>A* path planner</h2>
+          <p>An A* planner node behind the broker, recorded expanding half as many cells as breadth-first search.</p>
+        </a>
+        <div class="uses">
+          <span class="uses-label">Knowledge used here</span>
+          <ul>
+            <li><a href="project1/search/">Searching a grid</a><span class="d">Grids as graphs, BFS, Dijkstra and A*, heuristics and heaps.</span></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <a class="proj-link" href="project2/">
+          <span class="kind project">Project 2</span>
+          <h2>Pendularm</h2>
+          <p>A simulated arm under gravity, held at its target by PID control, with the holding torque checked by hand.</p>
+        </a>
+        <div class="uses">
+          <span class="uses-label">Knowledge used here</span>
+          <ul>
+            <li><a href="project2/dynamics/">Equations of motion</a><span class="d">From energy to the manipulator equation.</span></li>
+            <li><a href="project2/integration/">Numerical integration</a><span class="d">Euler, midpoint, Verlet and RK4, and how fast each drifts.</span></li>
+            <li><a href="project2/control/">Feedback control</a><span class="d">Why PD sags under gravity and how the integral term fixes it.</span></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <a class="proj-link" href="project3/">
+          <span class="kind project">Project 3</span>
+          <h2>Forward kinematics</h2>
+          <p>A URDF reader and forward kinematics runtime driving two arms through a dance.</p>
+        </a>
+        <div class="uses">
+          <span class="uses-label">Knowledge used here</span>
+          <ul>
+            <li><a href="project3/transforms/">Rigid transforms</a><span class="d">Homogeneous transforms, joints and kinematic trees.</span></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <a class="proj-link" href="project4/">
+          <span class="kind project">Project 4</span>
+          <h2>Jacobian IK solver</h2>
+          <p>Transpose, pseudoinverse and damped least squares, reachable and out of reach.</p>
+        </a>
+        <div class="uses">
+          <span class="uses-label">Knowledge used here</span>
+          <ul>
+            <li><a href="project4/inverse-kinematics/">Inverse kinematics</a><span class="d">The Jacobian, three step rules and singularities.</span></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <a class="proj-link" href="project5/">
+          <span class="kind project">Project 5</span>
+          <h2>RRT-Connect planner</h2>
+          <p>Two trees growing toward each other in a 2-D world and in an arm's configuration space.</p>
+        </a>
+        <div class="uses">
+          <span class="uses-label">Knowledge used here</span>
+          <ul>
+            <li><a href="project5/configuration-space/">Configuration space</a><span class="d">Planning a whole arm as one point, and collision checks.</span></li>
+            <li><a href="project5/sampling/">Sampling-based planning</a><span class="d">RRT and RRT-Connect, and what they guarantee.</span></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <a class="proj-link" href="project6/">
+          <span class="kind project">Project 6</span>
+          <h2>Real robots</h2>
+          <p>The same runtime driving a real MBot Omni and a real RX200 arm from the browser.</p>
+        </a>
+        <div class="uses">
+          <span class="uses-label">Knowledge used here</span>
+          <ul>
+            <li><a href="project6/hardware/">From simulation to hardware</a><span class="d">Measured state, safe commands, stopping, and testing without hardware.</span></li>
+          </ul>
+        </div>
+      </li>
+    </ol>
   </main>
 
   <footer class="site-footer">
