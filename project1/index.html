@@ -5,32 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
-  <title>Path planning · Robotics, step by step</title>
+  <meta name="description" content="An A* planner node behind my broker, recorded expanding half as many cells as breadth-first search." />
+  <title>Project 1: A* path planner · Robotics, step by step</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../assets/site.css" />
   <script type="module" src="astar-demo.js"></script>
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Projects">
+    <nav aria-label="Parts">
       <a class="home" href="../">Robotics, step by step</a>
       <ol>
-        <li><a href="../project1/" aria-current="page">Path planning</a></li>
-        <li><a href="../project2/">Pendularm</a></li>
-        <li><a href="../project3/">Forward kinematics</a></li>
-        <li><a href="../project4/">Inverse kinematics</a></li>
-        <li><a href="../project5/">Motion planning</a></li>
-        <li><a href="../project6/">Real robots</a></li>
+        <li><a href="../#part-1" aria-current="true">Messages and search</a></li>
+        <li><a href="../#part-2">Dynamics and control</a></li>
+        <li><a href="../#part-3">Kinematics</a></li>
+        <li><a href="../#part-4">Motion planning</a></li>
+        <li><a href="../#part-5">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <h1>Path planning with A*</h1>
-    <p class="lead">A planner node finds the shortest path across an occupancy grid. It runs behind a small publish-subscribe server that speaks a rosbridge-style JSON protocol.</p>
+    <p class="where"><span class="kind project">Project 1</span><a href="../#part-1">Part 1: Messages and search</a></p>
+    <h1>An A* planner behind a message broker</h1>
+    <p class="lead">A planner node finds the shortest path across an occupancy grid. It sits behind the broker from the first concept page, so every map, request and path travels as one line of JSON.</p>
+
+    <aside class="builds-on">
+      <h2>Ideas tested here</h2>
+      <ul>
+        <li><a href="../concepts/messaging/">Nodes and messages</a>: the broker, and the nodes that publish the map and answer planning calls</li>
+        <li><a href="../concepts/search/">Searching a grid</a>: A* with the Manhattan heuristic and a binary heap</li>
+      </ul>
+    </aside>
 
     <ul class="facts">
-      <li><span class="k">Language</span><span class="v">Rust</span></li>
+      <li><span class="k">Map</span><span class="v">48 × 28 cells</span></li>
       <li><span class="k">Cells expanded by A*</span><span class="v">515</span></li>
       <li><span class="k">Cells expanded by BFS</span><span class="v">995</span></li>
       <li><span class="k">Shortest path</span><span class="v">85 moves</span></li>
@@ -46,17 +55,17 @@
         <span id="astar-count" class="muted" aria-live="polite"></span>
       </div>
     </figure>
-    <p class="caption">This is a recording of my planner's own <code>/plan_path_explore</code> service. The cells fill in the order the runtime expanded them, then the returned path is drawn. The black dot is the start and the brown dot is the goal.</p>
+    <p class="caption">A recording of my planner's own <code>/plan_path_explore</code> service. Cells fill in the order the runtime expanded them, then the returned path is drawn. The black dot is the start and the brown dot is the goal.</p>
 
     <div class="prose">
       <h2>What it does</h2>
-      <p>A map node publishes an occupancy grid on <code>/map</code>. Each cell holds a value from 0 to 100, and cells below 50 are free. A client calls <code>/plan_path</code> with a start pose and a goal pose in world coordinates. The planner turns both into cells, searches the grid, and returns the path as a list of poses at cell centres.</p>
+      <p>A map node publishes an occupancy grid on <code>/map</code>, and cells below 50 count as free. A client calls <code>/plan_path</code> with a start and a goal in world coordinates. The planner turns both into cells, searches, and returns the path as poses at cell centres. On success it also publishes the path on <code>/path</code>.</p>
       <p>If the goal lands in a wall, the planner moves it to the nearest free cell within the requested tolerance. If the start or goal is outside the map or blocked, it rejects the request with a clear message instead of guessing.</p>
     </div>
 
     <h2>How it is built</h2>
     <figure class="diagram">
-      <svg viewBox="0 0 960 220" role="img" aria-label="publish_map publishes /map through the server to the planner node. A client calls /plan_path through the server and gets a path back. The heap node offers /heapify and /heap_sort.">
+      <svg viewBox="0 0 960 220" role="img" aria-label="publish_map publishes /map through the broker to the planner node. A client calls /plan_path through the broker and gets a path back. The heap node offers /heapify and /heap_sort.">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b655d" /></marker>
         </defs>
@@ -93,41 +102,33 @@
         </g>
       </svg>
     </figure>
-    <p class="caption">Nodes outlined in orange hold the search code I wrote. Every message passes through the server as one line of JSON over TCP.</p>
+    <p class="caption">Nodes outlined in orange hold the search code. The broker only routes messages between them.</p>
 
-    <h2>Key ideas</h2>
     <section class="algo">
-      <h3>Cost so far plus an estimate</h3>
-      <p>A* always expands the open cell with the smallest</p>
-      <math display="block"><mi>f</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mi>g</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>+</mo><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo></math>
-      <p>where <math><mi>g</mi></math> is the number of moves from the start and <math><mi>h</mi></math> estimates the moves still needed. On a 4-connected grid with unit steps I use the Manhattan distance:</p>
-      <math display="block"><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mo>|</mo><msub><mi>x</mi><mi>n</mi></msub><mo>−</mo><msub><mi>x</mi><mtext>goal</mtext></msub><mo>|</mo><mo>+</mo><mo>|</mo><msub><mi>y</mi><mi>n</mi></msub><mo>−</mo><msub><mi>y</mi><mtext>goal</mtext></msub><mo>|</mo></math>
-      <p>It never overestimates, so the first time the goal comes off the queue the path is the shortest one. On the map above, that focus cuts the work roughly in half compared with breadth-first search.</p>
+      <h3>The planner</h3>
+      <p>The open set is my own binary min-heap keyed on <math><mi>f</mi></math>. When two cells tie, the one with the larger <math><mi>g</mi></math> comes out first. A cheaper route to a cell pushes a new entry, stale entries are skipped as they come off the heap, and a closed list makes sure each cell is expanded once. The same heap code also backs the <code>/heapify</code> and <code>/heap_sort</code> services.</p>
+      <p><code>/plan_path_explore</code> runs exactly the same search but also returns every cell it expanded, even when the search fails. It exists for the demo above and never touches the graded <code>/plan_path</code> reply.</p>
     </section>
 
     <section class="algo">
-      <h3>A binary heap as the open set</h3>
-      <p>The open set is a min-heap keyed on <math><mi>f</mi></math>. When two cells tie, the one with the larger <math><mi>g</mi></math> comes first. That keeps the search diving toward the goal on open ground, where many cells share the same <math><mi>f</mi></math>.</p>
-      <p>Instead of updating a cell's priority in place, I push a new entry and skip stale ones when they come off the heap. A closed list makes sure each cell is expanded once. The same heap code also backs the <code>/heapify</code> and <code>/heap_sort</code> services.</p>
-    </section>
-
-    <section class="algo">
-      <h3>The server between the nodes</h3>
-      <p>The server is a small broker in the style of rosbridge. Nodes advertise topics and services, and the server forwards each <code>publish</code> to subscribers and each <code>call_service</code> to the node that offers it, matching replies by request id. Each connection reads whole lines with no fixed buffer size, so a large map arrives in one piece.</p>
+      <h3>The broker</h3>
+      <p>The broker, the map publisher and the planner are separate programs started together by <code>make run</code>. Most of the pitfalls on the <a href="../concepts/messaging/">messages page</a> were found while building this project, many of them by the stress tests below.</p>
     </section>
 
     <div class="prose">
-      <h2>Testing</h2>
-      <p>Unit tests compare A* path lengths against a breadth-first search on random grids and check that every returned path is connected, starts and ends in the right cells, and never enters a wall. Integration tests start the real server and nodes, then exercise service forwarding, bad requests, and a stress run of many concurrent calls.</p>
+      <h2>Did it work?</h2>
+      <p>The recorded run matches the theory. Breadth-first search, which also finds a shortest path on this grid, expanded 995 of the 1,186 free cells. A* expanded 515, about half, for a path of 85 moves.</p>
+      <p>Unit tests compare A* path lengths with breadth-first search on 300 random mazes, and check that every returned path is connected, starts and ends in the right cells, and never enters a wall. Integration tests start the real broker and nodes, then exercise service forwarding, bad requests, and stress runs with many concurrent clients.</p>
     </div>
 
-    <nav class="pager" aria-label="Next project">
-      <a class="next" href="../project2/"><span class="k">Next</span><span class="v">Pendularm</span></a>
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../concepts/search/"><span class="k">Previous</span><span class="v">Searching a grid</span></a>
+      <a class="next" href="../concepts/dynamics/"><span class="k">Next</span><span class="v">Equations of motion</span></a>
     </nav>
   </main>
 
   <footer class="site-footer">
-    <div><p>Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
   </footer>
 </body>
 </html>

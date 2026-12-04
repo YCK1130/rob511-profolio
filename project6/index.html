@@ -3,40 +3,51 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
-  <title>Real robots · Robotics, step by step</title>
+  <meta name="description" content="The same runtime driving a real MBot Omni and a real RX200 arm from the browser." />
+  <title>Project 6: Real robots · Robotics, step by step</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Projects">
+    <nav aria-label="Parts">
       <a class="home" href="../">Robotics, step by step</a>
       <ol>
-        <li><a href="../project1/">Path planning</a></li>
-        <li><a href="../project2/">Pendularm</a></li>
-        <li><a href="../project3/">Forward kinematics</a></li>
-        <li><a href="../project4/">Inverse kinematics</a></li>
-        <li><a href="../project5/">Motion planning</a></li>
-        <li><a href="../project6/" aria-current="page">Real robots</a></li>
+        <li><a href="../#part-1">Messages and search</a></li>
+        <li><a href="../#part-2">Dynamics and control</a></li>
+        <li><a href="../#part-3">Kinematics</a></li>
+        <li><a href="../#part-4">Motion planning</a></li>
+        <li><a href="../#part-5" aria-current="true">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
+    <p class="where"><span class="kind project">Project 6</span><a href="../#part-5">Part 5: Real robots</a></p>
     <h1>Driving real robots</h1>
     <p class="lead">The forward kinematics runtime from Project 3 gains one extra node per robot. That node connects to a real MBot Omni or a real Trossen RX200 arm, and the browser drives the robot through the runtime.</p>
 
+    <aside class="builds-on">
+      <h2>Ideas tested here</h2>
+      <ul>
+        <li><a href="../concepts/hardware/">From simulation to hardware</a>: measured state, waypoint-by-waypoint missions, safe commands and a real stop</li>
+        <li><a href="../concepts/messaging/">Nodes and messages</a>: one new node per robot, with nothing else in the runtime changed</li>
+        <li><a href="../concepts/search/">Searching a grid</a>: A* on the robot's own SLAM map</li>
+        <li><a href="../concepts/inverse-kinematics/">Inverse kinematics</a>: dragging the arm's gripper in the page</li>
+      </ul>
+    </aside>
+
     <ul class="facts">
-      <li><span class="k">Language</span><span class="v">Rust</span></li>
-      <li><span class="k">Mobile robot</span><span class="v">MBot Omni over MBot Bridge</span></li>
-      <li><span class="k">Arm</span><span class="v">RX200 over rosbridge</span></li>
-      <li><span class="k">Robot address</span><span class="v">Set from the page</span></li>
+      <li><span class="k">Clearance from walls</span><span class="v">0.15 m</span></li>
+      <li><span class="k">Pose checks</span><span class="v">5 Hz</span></li>
+      <li><span class="k">Arm commands, at most</span><span class="v">10 Hz</span></li>
+      <li><span class="k">IK target tolerance</span><span class="v">5 mm</span></li>
     </ul>
 
     <div class="prose">
-      <p>Both extra nodes read the robot's address from one runtime parameter, <code>external_robot</code>, which the page sets from a host and port form. Neither node changes the Project 3 contract: <code>make run</code> still starts only the graded nodes, and the robot connection is added on top.</p>
+      <p>Both extra nodes read the robot's address from one runtime parameter, <code>external_robot</code>, which the page sets from a host and port form. Neither node changes the Project 3 contract: <code>make run</code> still starts only the original nodes, and the robot connection is added on top.</p>
     </div>
 
     <h2>MBot Omni: click a goal, watch it drive</h2>
@@ -132,27 +143,27 @@
 
     <section class="algo">
       <h3>One source of truth for joint angles</h3>
-      <p>On the real arm the runtime does not run its own joint servo. The arm publishes its joint states, and the node relays them, so the 3-D view always shows where the real arm is rather than where it was told to go.</p>
+      <p>On the real arm, the runtime does not run its own joint servo. The arm publishes its joint states and the node relays them, so the 3-D view always shows where the real arm is rather than where it was told to go.</p>
     </section>
 
     <section class="algo">
       <h3>Turning trajectories into safe commands</h3>
-      <p>Each trajectory's targets are merged into the arm goal, clamped to the URDF joint limits, and sent at most ten times a second as one group command. Joints a message leaves out keep their last goal. Nothing is sent until the arm has reported its joint states, so the first command can never jump from a made-up pose.</p>
-      <p>The page solves position-only IK for typed or dragged gripper targets and refuses any target it cannot reach within 5 mm. Torque off needs a second press within 3 s, since the arm will drop.</p>
+      <p>Each trajectory's targets are merged into the arm's goal, clamped to the URDF joint limits, and sent at most ten times a second as one group command. Joints a message leaves out keep their last goal. Nothing is sent until the arm has reported its joint states, so the first command can never jump from a made-up pose.</p>
+      <p>The page solves position-only IK for typed or dragged gripper targets, and refuses any target it cannot reach within 5 mm. Turning torque off needs a second press within 3 s, since the arm will drop.</p>
     </section>
 
     <div class="prose">
-      <h2>Testing without a robot</h2>
-      <p>Each node has an end-to-end test that runs the real runtime against a fake robot server: a fake MBot Bridge for the mobile robot and a fake rosbridge for the arm. The WebSocket client and base64 decoder are written from scratch, so the runtime still builds offline.</p>
+      <h2>Did it work?</h2>
+      <p>Each node has an end-to-end test that runs the real runtime against a fake robot server: a fake MBot Bridge for the mobile robot and a fake rosbridge for the arm. The WebSocket client and base64 decoder are written from scratch, so the runtime still builds offline. The videos above will show the same runtime on the real robots.</p>
     </div>
 
-    <nav class="pager" aria-label="Other projects">
-      <a href="../project5/"><span class="k">Previous</span><span class="v">Motion planning</span></a>
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../concepts/hardware/"><span class="k">Previous</span><span class="v">From simulation to hardware</span></a>
     </nav>
   </main>
 
   <footer class="site-footer">
-    <div><p>Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
   </footer>
 </body>
 </html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="A map becomes a graph. BFS, Dijkstra and A* differ only in which cell they explore next." />
+  <title>Searching a grid · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1" aria-current="true">Messages and search</a></li>
+        <li><a href="../../#part-2">Dynamics and control</a></li>
+        <li><a href="../../#part-3">Kinematics</a></li>
+        <li><a href="../../#part-4">Motion planning</a></li>
+        <li><a href="../../#part-5">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 2 of 10</span><a href="../../#part-1">Part 1: Messages and search</a></p>
+    <h1>Searching a grid</h1>
+    <p class="lead">To plan a path across a map, treat the map as a graph and search it. The order in which cells are explored decides how much work the search does, and whether the path it finds is the shortest.</p>
+
+    <div class="prose">
+      <h2>A map is a graph</h2>
+      <p>An occupancy grid stores one value per cell, from 0 for surely free to 100 for surely occupied. Every free cell is a vertex of a graph, and it connects to its four neighbours (up, down, left and right) with a cost of one move. A path is a chain of neighbouring free cells, and the shortest path is the one with the fewest moves.</p>
+      <p>The map also has an origin and a resolution, so a pose in metres maps to a cell and back. Planning happens in cells. The answer is turned back into poses at the cell centres.</p>
+
+      <h2>Three searches, one loop</h2>
+      <p>Breadth-first search, Dijkstra's algorithm and A* share the same loop. Take a cell out of the open set, close it, and put its unvisited neighbours in. They differ only in which cell comes out next.</p>
+    </div>
+    <pre><code>open ← {start}
+while open is not empty:
+  n ← the best cell in open
+  if n is the goal: return the path to n
+  close n
+  for each free neighbour m of n that is not closed:
+    if reaching m through n is cheaper than before:
+      remember n as m's parent, and put m in open</code></pre>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Search</th><th>Best cell</th><th>Shortest path?</th></tr></thead>
+        <tbody>
+          <tr><td>Breadth-first</td><td>The one that has waited longest</td><td>Yes, when every move costs the same</td></tr>
+          <tr><td>Dijkstra</td><td>Smallest cost so far, <math><mi>g</mi></math></td><td>Yes, for any costs that are not negative</td></tr>
+          <tr><td>A*</td><td>Smallest <math><mi>g</mi><mo>+</mo><mi>h</mi></math></td><td>Yes, if <math><mi>h</mi></math> never overestimates</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <h2>Cost so far plus an estimate</h2>
+      <p>A* ranks each open cell by</p>
+      <math display="block"><mi>f</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mi>g</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>+</mo><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo></math>
+      <p>where <math><mi>g</mi></math> is the number of moves already taken from the start and <math><mi>h</mi></math> estimates the moves still needed to reach the goal. Breadth-first search and Dijkstra ignore where the goal is and spread out evenly. A* leans toward it.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="185 15 700 270" role="img" aria-label="A grid with a wall. The solid orange line runs six cells from the start to a cell n, which is g. A dashed line runs from n to the goal, five cells right and three up, which is h, the Manhattan distance.">
+        <defs>
+          <pattern id="grid-s" width="40" height="40" patternUnits="userSpaceOnUse" x="200" y="30">
+            <path d="M40 0H0V40" fill="none" stroke="#e4dfd8" stroke-width="1" />
+          </pattern>
+        </defs>
+        <rect x="200" y="30" width="560" height="240" fill="url(#grid-s)" stroke="#e4dfd8" />
+        <rect x="440" y="30" width="40" height="160" fill="#3a3631" />
+        <path d="M260 210H500" fill="none" stroke="#f26b1d" stroke-width="6" stroke-linecap="round" />
+        <path d="M500 210H700V90" fill="none" stroke="#6b655d" stroke-width="2.5" stroke-dasharray="7 6" />
+        <circle cx="260" cy="210" r="14" fill="#1c1a17" stroke="#ffffff" stroke-width="2" />
+        <circle cx="700" cy="90" r="14" fill="#b5470b" stroke="#ffffff" stroke-width="2" />
+        <circle cx="500" cy="210" r="14" fill="#ffffff" stroke="#1c1a17" stroke-width="2" />
+        <g font-size="15" font-weight="650" text-anchor="middle" dominant-baseline="central">
+          <text x="260" y="210" fill="#ffffff">S</text>
+          <text x="700" y="90" fill="#ffffff">G</text>
+          <text x="500" y="210" fill="#1c1a17">n</text>
+        </g>
+        <g font-size="19" fill="#1c1a17" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">
+          <text x="380" y="252" text-anchor="middle">g(n) = 6 moves taken</text>
+          <text x="712" y="160">h(n) = 5 + 3 = 8</text>
+        </g>
+      </svg>
+    </figure>
+    <div class="prose">
+      <p>On a four-connected grid with unit moves, the natural estimate is the Manhattan distance:</p>
+      <math display="block"><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mo>|</mo><msub><mi>x</mi><mi>n</mi></msub><mo>−</mo><msub><mi>x</mi><mtext>goal</mtext></msub><mo>|</mo><mo>+</mo><mo>|</mo><msub><mi>y</mi><mi>n</mi></msub><mo>−</mo><msub><mi>y</mi><mtext>goal</mtext></msub><mo>|</mo></math>
+      <p>Two properties make it safe to use:</p>
+      <ul>
+        <li><strong>Admissible:</strong> it never overestimates, because no path can be shorter than the moves needed with no walls at all. So the first time the goal leaves the open set, its path is the shortest.</li>
+        <li><strong>Consistent:</strong> one move changes it by at most one, <math><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>≤</mo><mn>1</mn><mo>+</mo><mi>h</mi><mo>(</mo><mi>m</mi><mo>)</mo></math>. So a cell's cost is final once it is closed, and no cell is ever expanded twice.</li>
+      </ul>
+      <p>Setting <math><mi>h</mi><mo>=</mo><mn>0</mn></math> turns A* back into Dijkstra. An estimate that overestimates can search less, but it gives up the guarantee of a shortest path.</p>
+
+      <h2>Breaking ties</h2>
+      <p>On open ground, many cells share the same <math><mi>f</mi></math>. Among them, taking the one with the larger <math><mi>g</mi></math> first, which is the one closer to the goal, makes the search dive forward instead of fanning out sideways. The path length does not change, only the work done to find it.</p>
+
+      <h2>The open set is a priority queue</h2>
+      <p>The open set must hand back the smallest <math><mi>f</mi></math> quickly, and a binary min-heap does this. It is an array where the parent of slot <math><mi>i</mi></math> is slot <math><mo>⌊</mo><mo>(</mo><mi>i</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn><mo>⌋</mo></math>, and both inserting and removing the smallest take <math><mi>O</mi><mo>(</mo><mi>log</mi><mi>n</mi><mo>)</mo></math>.</p>
+      <p>When a cell is found again through a cheaper route, its priority should drop. Instead of finding the cell inside the heap, it is simpler to push a second entry and skip any stale entry when it comes out. That is called lazy deletion, and it costs only a few extra heap entries.</p>
+    </div>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p>In <a href="../../project1/">Project 1</a>, on a 48 × 28 map, A* expanded 515 cells to find an 85-move path. Breadth-first search, which also finds a shortest path on this grid, expanded 995.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../../concepts/messaging/"><span class="k">Previous</span><span class="v">Nodes and messages</span></a>
+      <a class="next" href="../../project1/"><span class="k">Next</span><span class="v">Project 1: A* path planner</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

@@ -5,35 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
-  <title>Motion planning · Robotics, step by step</title>
+  <meta name="description" content="Two trees growing toward each other in a 2-D world and in an arm&#x27;s configuration space." />
+  <title>Project 5: RRT-Connect planner · Robotics, step by step</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../assets/site.css" />
   <script type="module" src="rrt-demo.js"></script>
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Projects">
+    <nav aria-label="Parts">
       <a class="home" href="../">Robotics, step by step</a>
       <ol>
-        <li><a href="../project1/">Path planning</a></li>
-        <li><a href="../project2/">Pendularm</a></li>
-        <li><a href="../project3/">Forward kinematics</a></li>
-        <li><a href="../project4/">Inverse kinematics</a></li>
-        <li><a href="../project5/" aria-current="page">Motion planning</a></li>
-        <li><a href="../project6/">Real robots</a></li>
+        <li><a href="../#part-1">Messages and search</a></li>
+        <li><a href="../#part-2">Dynamics and control</a></li>
+        <li><a href="../#part-3">Kinematics</a></li>
+        <li><a href="../#part-4" aria-current="true">Motion planning</a></li>
+        <li><a href="../#part-5">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
+    <p class="where"><span class="kind project">Project 5</span><a href="../#part-4">Part 4: Motion planning</a></p>
     <h1>Motion planning with RRT-Connect</h1>
-    <p class="lead">Two random trees grow toward each other, one from the start and one from the goal. When they touch, the arm has a path that avoids every obstacle.</p>
+    <p class="lead">Two random trees grow toward each other, one from the start and one from the goal. When they touch, the robot has a path that avoids every obstacle. The same planner handles a point in a plane and a whole arm.</p>
+
+    <aside class="builds-on">
+      <h2>Ideas tested here</h2>
+      <ul>
+        <li><a href="../concepts/sampling/">Sampling-based planning</a>: RRT-Connect with an iteration budget and a densified trajectory</li>
+        <li><a href="../concepts/configuration-space/">Configuration space</a>: planning over joint angles, with grown bounding boxes and motion checks</li>
+        <li><a href="../concepts/transforms/">Rigid transforms</a>: forward kinematics places every link for every collision test</li>
+      </ul>
+    </aside>
 
     <ul class="facts">
-      <li><span class="k">Language</span><span class="v">Rust and Python</span></li>
-      <li><span class="k">Planner</span><span class="v">RRT-Connect</span></li>
-      <li><span class="k">Collision test</span><span class="v">Inflated bounding boxes</span></li>
-      <li><span class="k">Plans</span><span class="v">Points, arms, mobile bases</span></li>
+      <li><span class="k">2-D trees met after</span><span class="v">108 iterations</span></li>
+      <li><span class="k">Arm plan found after</span><span class="v">446 iterations</span></li>
+      <li><span class="k">Arm trajectory</span><span class="v">160 poses</span></li>
+      <li><span class="k">Largest jump between poses</span><span class="v">0.05</span></li>
     </ul>
 
     <figure class="demo">
@@ -53,10 +63,7 @@
     </ul>
     <p class="caption">A recording of my planner on a 10 m × 6 m world with a step size of 0.35 m. The trees met after 108 iterations, with 43 vertices each.</p>
 
-    <h2>The same idea for a robot arm</h2>
-    <div class="prose">
-      <p>For an arm, the planner does not search the room. It searches the space of joint angles, called configuration space. Every point there is one pose of the arm, and the grey regions are poses where some link would hit an obstacle.</p>
-    </div>
+    <h2>The same planner for a robot arm</h2>
     <figure class="demo">
       <div class="pair">
         <div><canvas id="work-canvas" width="480" height="480" aria-label="Top view of a two-link arm moving between three round obstacles."></canvas><span class="tag">Workspace</span></div>
@@ -77,46 +84,34 @@
         <li><code>/plan_motion</code> plans for any URDF robot among spheres. It plans over every movable joint, and can also move the robot's base in x, y and heading.</li>
       </ul>
       <p>The robot comes from the parameter server, and each request brings its own scene. A successful reply is a trajectory dense enough that no coordinate jumps more than 0.05 between neighbouring points. If no path exists, the planner says so within its iteration budget instead of hanging.</p>
+
+      <h2>How it is built</h2>
     </div>
 
-    <h2>Key ideas</h2>
     <section class="algo">
-      <h3>Extend, then connect</h3>
-      <p>Each iteration picks a random configuration. One tree takes a single step toward it. If that step is collision-free, the other tree tries to reach the new vertex with as many steps as it can. Then the trees swap roles.</p>
-      <pre><code>repeat max_iterations times:
-  q_rand ← random sample
-  if EXTEND(T_a, q_rand) adds q_new:
-    if CONNECT(T_b, q_new) reaches q_new:
-      return start → … → q_new → … → goal
-  swap T_a and T_b</code></pre>
-      <p>Growing from both ends makes narrow gaps far easier to get through than growing one tree toward the goal. The same generic planner serves both the 2-D service and the arm.</p>
+      <h3>One generic planner</h3>
+      <p>RRT-Connect is written once, against a small interface with three pieces: sample a configuration, take the difference between two configurations, and check a motion between them. The difference is where angles wrap. The 2-D service and the arm service each supply the three pieces, so both run exactly the same tree code, within both an iteration budget and a time limit.</p>
     </section>
 
     <section class="algo">
-      <h3>A collision test that is fast and safe</h3>
-      <p>Each link gets an axis-aligned box in its own frame, from its URDF box, cylinder or sphere. To test a link against an obstacle sphere, I move the sphere's centre <math><mi>c</mi></math> into the link frame with the inverse of the link's pose, then check it against the box grown by the radius on every axis:</p>
-      <math display="block"><msub><mtext>min</mtext><mi>i</mi></msub><mo>−</mo><mi>r</mi><mo>≤</mo><msub><mi>c</mi><mi>i</mi></msub><mo>≤</mo><msub><mtext>max</mtext><mi>i</mi></msub><mo>+</mo><mi>r</mi><mspace width="1em" /><mtext>for</mtext><mspace width="0.5em" /><mi>i</mi><mo>∈</mo><mo>{</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>}</mo></math>
-      <p>This can report a hit near a box's corners where there is none, but it never misses a real one. The inverse of a rigid pose is cheap: <math><msup><mrow><mo>(</mo><mi>R</mi><mo>,</mo><mi>p</mi><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>=</mo><mo>(</mo><msup><mi>R</mi><mi>T</mi></msup><mo>,</mo><mo>−</mo><msup><mi>R</mi><mi>T</mi></msup><mi>p</mi><mo>)</mo></math>.</p>
-    </section>
-
-    <section class="algo">
-      <h3>Checking the motion, not just the poses</h3>
-      <p>In 2-D, a segment is tested exactly against each circle by finding the closest point on the segment to the circle's centre. In configuration space there is no exact test, so the planner checks poses every 0.049 along each move. Continuous joints and the base heading wrap the short way around, while ordinary revolute joints never wrap.</p>
+      <h3>Collision checks from the URDF</h3>
+      <p>Each link gets an axis-aligned box in its own frame, built from its URDF box, cylinder or sphere. Each obstacle's centre is moved into the link frame with the inverse pose <math><mo>(</mo><msup><mi>R</mi><mi>T</mi></msup><mo>,</mo><mo>−</mo><msup><mi>R</mi><mi>T</mi></msup><mi>p</mi><mo>)</mo></math>, then compared with the box grown by the radius. In 2-D, each segment is tested exactly against each circle. For the arm, poses are checked every 0.049 along each move. Continuous joints and the base heading wrap the short way around, and ordinary revolute joints never wrap.</p>
     </section>
 
     <div class="prose">
-      <h2>Testing</h2>
-      <p>Seventeen black-box tests cover open worlds, walls with gaps, starts inside obstacles, a goal sealed inside a ring of obstacles, arm and mobile-base plans, reloading a robot, and messages larger than 64 KiB. A separate collision checker written in the tests re-checks every returned point, the spacing between points, and the endpoints. On the problems I compared side by side, Rust and Python returned bit-identical paths for the same seed.</p>
+      <h2>Did it work?</h2>
+      <p>In the 2-D world, the only way through is a single gap in a wall. The two trees reached it from both sides and met after 108 iterations. For the arm, the orange path in configuration space threads between the grey bands, and the ring shows the arm in the room never touching a sphere while it follows that path.</p>
+      <p>Seventeen black-box tests cover open worlds, walls with gaps, starts inside obstacles, a goal sealed inside a ring of obstacles, arm and mobile-base plans, reloading a robot, and messages larger than 64 KiB. A collision checker written separately in the tests re-checks every returned point, the spacing between points, and the endpoints. Two independent implementations returned bit-identical paths for the same seed on every problem I compared.</p>
     </div>
 
-    <nav class="pager" aria-label="Other projects">
-      <a href="../project4/"><span class="k">Previous</span><span class="v">Inverse kinematics</span></a>
-      <a class="next" href="../project6/"><span class="k">Next</span><span class="v">Real robots</span></a>
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../concepts/sampling/"><span class="k">Previous</span><span class="v">Sampling-based planning</span></a>
+      <a class="next" href="../concepts/hardware/"><span class="k">Next</span><span class="v">From simulation to hardware</span></a>
     </nav>
   </main>
 
   <footer class="site-footer">
-    <div><p>Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
   </footer>
 </body>
 </html>

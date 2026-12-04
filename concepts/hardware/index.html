@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="What changes when the robot is real: measured state, safe commands, stopping, and testing without hardware." />
+  <title>From simulation to hardware · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1">Messages and search</a></li>
+        <li><a href="../../#part-2">Dynamics and control</a></li>
+        <li><a href="../../#part-3">Kinematics</a></li>
+        <li><a href="../../#part-4">Motion planning</a></li>
+        <li><a href="../../#part-5" aria-current="true">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 10 of 10</span><a href="../../#part-5">Part 5: Real robots</a></p>
+    <h1>From simulation to hardware</h1>
+    <p class="lead">A real robot breaks the promises a simulator makes. Commands arrive late, the robot does not end up exactly where it was told, and a bad command can damage something. The software has to change what state it trusts and how it sends commands.</p>
+
+    <div class="prose">
+      <h2>Trust what was measured, not what was commanded</h2>
+      <p>In a simulator, the commanded pose and the actual pose are the same number. On hardware they drift apart: the arm lags behind its goal, sags under load, or stops against something. So the robot's own reported state must become the single source of truth. Displays, planners and controllers all read the measured state, and nothing in the software keeps its own idea of where the robot "should" be.</p>
+
+      <h2>Close the loop over the network</h2>
+      <p>Sending a whole path at once and hoping is open-loop control. If the robot slips, nothing notices. A safer pattern sends one waypoint at a time, watches the measured pose, and only sends the next waypoint once the robot has actually arrived within a tolerance. A waypoint that is never reached within a time limit ends the mission instead of letting the robot wander.</p>
+
+      <h2>Keep every command inside safe limits</h2>
+      <ul>
+        <li><strong>Clamp to joint limits</strong> before anything is sent, even if the request came from a trusted planner.</li>
+        <li><strong>Limit the command rate</strong>, so a fast user interface cannot flood the robot's driver.</li>
+        <li><strong>Send nothing until the robot reports its state.</strong> The first command should start from where the robot really is, not from a default pose the software made up.</li>
+        <li><strong>Make dangerous actions deliberate.</strong> Turning motor torque off lets an arm fall, so it should take a confirmation.</li>
+      </ul>
+
+      <h2>Leave room around obstacles</h2>
+      <p>A planner that treats the robot as a point will happily route it along the edge of a wall. Growing every obstacle by the robot's radius plus a margin brings back the idea of <a href="../../concepts/configuration-space/">configuration space</a>: in the grown map, a round robot really is a point, and any path the planner finds keeps its body clear.</p>
+
+      <h2>Stopping is a design problem</h2>
+      <p>On a real robot, several layers may be issuing commands at once: a mission sequencer, a path controller, a velocity loop. Sending a single zero-velocity command stops only the layer it reaches, and the next layer up keeps sending its own commands. A real stop has to end the mission, clear what the controller is following, and only then command zero velocity, more than once.</p>
+
+      <h2>Test without the robot</h2>
+      <p>Hardware time is scarce, and bugs found on hardware can be expensive. A fake server that speaks the robot's exact protocol lets the real runtime run end to end in an ordinary test, with no robot attached. The real robot is then only needed to confirm what the tests already show.</p>
+    </div>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p>In <a href="../../project6/">Project 6</a>, the runtime from the earlier projects drives a real MBot Omni across its own SLAM map and makes a real RX200 arm follow the page, using each of these ideas.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../../project5/"><span class="k">Previous</span><span class="v">Project 5: RRT-Connect planner</span></a>
+      <a class="next" href="../../project6/"><span class="k">Next</span><span class="v">Project 6: Real robots</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Planning for a whole arm as a single point, and testing poses and motions for collisions." />
+  <title>Configuration space · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1">Messages and search</a></li>
+        <li><a href="../../#part-2">Dynamics and control</a></li>
+        <li><a href="../../#part-3">Kinematics</a></li>
+        <li><a href="../../#part-4" aria-current="true">Motion planning</a></li>
+        <li><a href="../../#part-5">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 8 of 10</span><a href="../../#part-4">Part 4: Motion planning</a></p>
+    <h1>Configuration space</h1>
+    <p class="lead">An arm is not a point, so planning its path around obstacles in the room is awkward. Planning in the space of its joint angles instead turns the whole arm into a single point.</p>
+
+    <div class="prose">
+      <h2>One point per pose</h2>
+      <p>A configuration <math><mi>q</mi></math> lists every joint value, plus the base position and heading for a robot that drives. The set of all configurations is the configuration space, and it has one dimension per degree of freedom. A two-joint arm lives in a plane of (shoulder, elbow) angles, and a six-joint arm in a six-dimensional space.</p>
+      <p>The space splits in two. <math><msub><mi>C</mi><mtext>free</mtext></msub></math> holds the poses where nothing collides, and <math><msub><mi>C</mi><mtext>obs</mtext></msub></math> holds the rest. A collision-free motion is now just a curve that stays in <math><msub><mi>C</mi><mtext>free</mtext></msub></math>, and the methods for moving a point, like search and sampling, apply directly.</p>
+
+      <h2>Obstacles change shape</h2>
+      <p>A round obstacle in the room does not stay round in configuration space. Each joint angle sweeps the links through an arc, so one sphere becomes a curved band of blocked angle combinations, and every obstacle near the base blocks a wide range of shoulder angles. You can see this side by side in the demo in <a href="../../project5/">Project 5</a>.</p>
+      <p>Computing <math><msub><mi>C</mi><mtext>obs</mtext></msub></math> exactly is impractical beyond two or three dimensions. Planners never build it. They only ask a collision checker about one pose at a time.</p>
+
+      <h2>Testing one pose</h2>
+      <p>To test a pose, run forward kinematics to place every link, then test each link's shape against each obstacle. Simple bounding shapes keep this fast. For a link wrapped in a box and an obstacle that is a sphere with centre <math><mi>c</mi></math> and radius <math><mi>r</mi></math>, move the centre into the link's own frame, where the box is aligned with the axes, and check it against the box grown by <math><mi>r</mi></math> on every side:</p>
+      <math display="block"><msub><mtext>min</mtext><mi>i</mi></msub><mo>−</mo><mi>r</mi><mo>≤</mo><msub><mi>c</mi><mi>i</mi></msub><mo>≤</mo><msub><mtext>max</mtext><mi>i</mi></msub><mo>+</mo><mi>r</mi><mspace width="1em" /><mtext>for</mtext><mspace width="0.5em" /><mi>i</mi><mo>∈</mo><mo>{</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>}</mo></math>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="150 20 700 230" role="img" aria-label="A link box and the same box grown by the obstacle radius, drawn dashed. A sphere overlapping the box is a real hit. A sphere near the corner lies inside the grown box but does not touch the link, so it is reported as a hit anyway. A sphere far away is clear.">
+        <rect x="170" y="70" width="300" height="120" rx="0" fill="none" stroke="#6b655d" stroke-width="1.5" stroke-dasharray="7 6" />
+        <rect x="200" y="100" width="240" height="60" fill="#3a3631" />
+        <g fill="#e4dfd8" fill-opacity="0.85" stroke="#9a8f82" stroke-width="1.5">
+          <circle cx="370" cy="92" r="30" />
+          <circle cx="462" cy="184" r="30" />
+          <circle cx="640" cy="130" r="30" />
+        </g>
+        <g fill="#1c1a17">
+          <circle cx="370" cy="92" r="3" />
+          <circle cx="462" cy="184" r="3" />
+          <circle cx="640" cy="130" r="3" />
+        </g>
+        <g font-size="18" fill="#1c1a17">
+          <text x="280" y="137" fill="#ffffff" text-anchor="middle">link box</text>
+          <text x="170" y="58" fill="#6b655d">box grown by r</text>
+          <text x="410" y="56">real hit</text>
+          <text x="480" y="236">misses the link, but reported as a hit</text>
+          <text x="684" y="135">clear</text>
+        </g>
+      </svg>
+    </figure>
+    <div class="prose">
+      <p>The test can report a hit near the box's corners where the sphere actually misses, but it can never miss a real hit. For planning, that is the right way to be wrong: a path may be a little more cautious than needed, but it is never unsafe.</p>
+
+      <h2>Testing a motion</h2>
+      <p>A path is a list of poses, and the robot also passes through everything in between. In two dimensions a straight segment can be tested exactly against a circle, using the point on the segment closest to the centre. In configuration space there is no such shortcut, so the checker tests poses at a fixed spacing along each move. The spacing has to be smaller than the thinnest obstacle, or the motion can tunnel straight through it.</p>
+
+      <h2>Angles wrap around</h2>
+      <p>A joint with no limits, or the heading of a mobile base, comes back to where it started after a full turn. For those, the distance between two angles is measured the short way around, after wrapping the difference into <math><mo>(</mo><mo>−</mo><mi>π</mi><mo>,</mo><mi>π</mi><mo>]</mo></math>. A revolute joint with limits must never wrap, because the short way around may pass through angles it cannot reach.</p>
+    </div>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p>In <a href="../../project5/">Project 5</a>, a two-joint arm is planned among three spheres, and its path is drawn in the room and in configuration space side by side. The same collision checker handles any URDF robot, including one with a moving base.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../../project4/"><span class="k">Previous</span><span class="v">Project 4: Jacobian IK solver</span></a>
+      <a class="next" href="../../concepts/sampling/"><span class="k">Next</span><span class="v">Sampling-based planning</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

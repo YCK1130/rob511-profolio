@@ -5,35 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
-  <title>Inverse kinematics · Robotics, step by step</title>
+  <meta name="description" content="Transpose, pseudoinverse and damped least squares on a real solver, reachable and out of reach." />
+  <title>Project 4: Jacobian IK solver · Robotics, step by step</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../assets/site.css" />
   <script type="module" src="ik-demo.js"></script>
 </head>
 <body>
   <header class="site-header">
-    <nav aria-label="Projects">
+    <nav aria-label="Parts">
       <a class="home" href="../">Robotics, step by step</a>
       <ol>
-        <li><a href="../project1/">Path planning</a></li>
-        <li><a href="../project2/">Pendularm</a></li>
-        <li><a href="../project3/">Forward kinematics</a></li>
-        <li><a href="../project4/" aria-current="page">Inverse kinematics</a></li>
-        <li><a href="../project5/">Motion planning</a></li>
-        <li><a href="../project6/">Real robots</a></li>
+        <li><a href="../#part-1">Messages and search</a></li>
+        <li><a href="../#part-2">Dynamics and control</a></li>
+        <li><a href="../#part-3" aria-current="true">Kinematics</a></li>
+        <li><a href="../#part-4">Motion planning</a></li>
+        <li><a href="../#part-5">Real robots</a></li>
       </ol>
     </nav>
   </header>
 
   <main>
-    <h1>Inverse kinematics with the Jacobian</h1>
-    <p class="lead">Give the runtime a target for the gripper, and it finds joint angles that reach it. It does this one small step at a time, guided by the robot's Jacobian.</p>
+    <p class="where"><span class="kind project">Project 4</span><a href="../#part-3">Part 3: Kinematics</a></p>
+    <h1>A Jacobian IK solver for any robot</h1>
+    <p class="lead">Give the runtime a target for the gripper, and it finds joint angles that reach it, one small step at a time. It works for any chain in a URDF, and it says so plainly when it cannot reach the target.</p>
+
+    <aside class="builds-on">
+      <h2>Ideas tested here</h2>
+      <ul>
+        <li><a href="../concepts/inverse-kinematics/">Inverse kinematics</a>: the Jacobian, three step rules, and the singularity of a straight arm</li>
+        <li><a href="../concepts/transforms/">Rigid transforms</a>: every Jacobian column is built from the forward kinematics</li>
+      </ul>
+    </aside>
 
     <ul class="facts">
-      <li><span class="k">Language</span><span class="v">Rust and Python</span></li>
-      <li><span class="k">Robots</span><span class="v">Any URDF chain</span></li>
-      <li><span class="k">Methods</span><span class="v">Transpose, pseudoinverse, DLS</span></li>
-      <li><span class="k">Targets</span><span class="v">Position or full pose</span></li>
+      <li><span class="k">Pseudoinverse, in reach</span><span class="v">0.2 mm away</span></li>
+      <li><span class="k">Damped least squares, in reach</span><span class="v">0.3 mm away</span></li>
+      <li><span class="k">Transpose after 80 steps</span><span class="v">3.8 mm away</span></li>
+      <li><span class="k">Pseudoinverse, out of reach</span><span class="v">swings up to 2.48 rad</span></li>
     </ul>
 
     <figure class="demo">
@@ -62,53 +71,37 @@
       <ul>
         <li><code>/ik/robot_jacobian</code> returns the 6 × n Jacobian of any link for a given joint state.</li>
         <li><code>/ik/solve_robot_step</code> takes one step toward a target pose.</li>
-        <li><code>/ik/solve_robot</code> repeats that step until the gripper is within tolerance, or reports honestly that it did not converge.</li>
+        <li><code>/ik/solve_robot</code> repeats that step until the gripper is within tolerance, or reports that it did not converge.</li>
       </ul>
       <p>Targets can be a position only, or a position with an orientation. Every reply says which version of the robot description it was computed for.</p>
+
+      <h2>How it is built</h2>
     </div>
 
-    <h2>Key ideas</h2>
     <section class="algo">
-      <h3>Building the Jacobian from the chain</h3>
-      <p>The Jacobian says how fast the gripper moves when each joint turns. For a revolute joint with world axis <math><msub><mi>z</mi><mi>i</mi></msub></math> at position <math><msub><mi>p</mi><mi>i</mi></msub></math>, its column is</p>
-      <math display="block"><msub><mi>J</mi><mi>i</mi></msub><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub><mo>×</mo><mo>(</mo><msub><mi>p</mi><mtext>end</mtext></msub><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo>)</mo></mtd></mtr><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub></mtd></mtr></mtable><mo>]</mo></mrow></math>
-      <p>A prismatic joint contributes its axis to the linear part and nothing to the angular part. I walk the chain from the root to the chosen link once, reusing the forward kinematics from Project 3, and only joints on that chain get a column. A unit test checks every column against finite differences.</p>
+      <h3>Columns from one walk down the chain</h3>
+      <p>The solver walks the chain from the root to the chosen link once, using the forward kinematics from Project 3, and records each joint's world axis and position on the way. Only joints on that chain get a non-zero column. A unit test checks every column against finite differences of the forward kinematics.</p>
     </section>
 
     <section class="algo">
-      <h3>Three ways to turn an error into a step</h3>
-      <p>Let <math><mi>e</mi></math> be the error between the target and the gripper, and <math><mi>α</mi></math> the step length.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Method</th><th>Step</th><th>Behaviour</th></tr></thead>
-          <tbody>
-            <tr><td>Transpose</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><mi>e</mi></math></td><td>Cheap and always bounded, but slow near the end.</td></tr>
-            <tr><td>Pseudoinverse</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><msup><mrow><mo>(</mo><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>e</mi></math></td><td>Fast and direct, but blows up near a singularity.</td></tr>
-            <tr><td>Damped least squares</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><msup><mrow><mo>(</mo><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>e</mi></math></td><td>Nearly as fast, and the damping keeps every step bounded.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>When the arm is stretched straight, <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup></math> loses rank and one of its eigenvalues goes to zero. The plain pseudoinverse divides by that tiny number, which is the thrashing you see in the out-of-reach demo. Adding <math><msup><mi>λ</mi><mn>2</mn></msup></math> lifts every eigenvalue, so the step stays small.</p>
-    </section>
-
-    <section class="algo">
-      <h3>Solving the system without a library</h3>
-      <p>I solve with <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi></math> through a symmetric eigen-decomposition using Jacobi rotations. Eigenvalues below a small fraction of the largest are dropped, so λ = 0 gives the true pseudoinverse instead of a division by zero. For full-pose targets, the orientation error is the rotation vector of <math><msub><mi>R</mi><mtext>target</mtext></msub><msubsup><mi>R</mi><mtext>end</mtext><mi>T</mi></msubsup></math>, which joins the position error as a six-element vector.</p>
+      <h3>Solving without a linear algebra library</h3>
+      <p>The pseudoinverse and damped least squares share one routine. It decomposes the symmetric matrix <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi></math> into eigenvalues with Jacobi rotations, then inverts it eigenvalue by eigenvalue. Eigenvalues below a small fraction of the largest are dropped, so λ = 0 gives the true pseudoinverse instead of a division by zero.</p>
     </section>
 
     <div class="prose">
-      <h2>Testing</h2>
-      <p>The same black-box tests run against both the Rust and the Python runtime, including a full Fetch robot description. A separate harness runs the two runtimes side by side and checks that their answers agree to 1e-9. The only differences are in solves that never converge, where tiny rounding grows into a different path, and in the wording of XML errors.</p>
+      <h2>Did it work?</h2>
+      <p>The demo shows each claim from the concept page. In reach, the pseudoinverse and damped least squares both finish within a third of a millimetre, and the transpose creeps. Out of reach, the arm points straight at the target, which is exactly the singular pose. There the pseudoinverse thrashes, and damped least squares stays steady.</p>
+      <p>The same black-box tests run against two independent implementations of the runtime, including on a full Fetch robot description. A harness runs both side by side and checks that their answers agree to 1e-9. They differ only on solves that never converge, where tiny rounding grows into a different path.</p>
     </div>
 
-    <nav class="pager" aria-label="Other projects">
-      <a href="../project3/"><span class="k">Previous</span><span class="v">Forward kinematics</span></a>
-      <a class="next" href="../project5/"><span class="k">Next</span><span class="v">Motion planning</span></a>
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../concepts/inverse-kinematics/"><span class="k">Previous</span><span class="v">Inverse kinematics</span></a>
+      <a class="next" href="../concepts/configuration-space/"><span class="k">Next</span><span class="v">Configuration space</span></a>
     </nav>
   </main>
 
   <footer class="site-footer">
-    <div><p>Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
   </footer>
 </body>
 </html>

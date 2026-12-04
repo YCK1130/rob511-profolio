@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Homogeneous transforms, joints and kinematic trees: how joint angles become link poses." />
+  <title>Rigid transforms · Robotics, step by step</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Parts">
+      <a class="home" href="../../">Robotics, step by step</a>
+      <ol>
+        <li><a href="../../#part-1">Messages and search</a></li>
+        <li><a href="../../#part-2">Dynamics and control</a></li>
+        <li><a href="../../#part-3" aria-current="true">Kinematics</a></li>
+        <li><a href="../../#part-4">Motion planning</a></li>
+        <li><a href="../../#part-5">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <p class="where"><span class="kind">Concept 6 of 10</span><a href="../../#part-3">Part 3: Kinematics</a></p>
+    <h1>Rigid transforms and kinematic trees</h1>
+    <p class="lead">Forward kinematics answers one question: given every joint value, where is every link? The answer is a chain of rigid transforms, multiplied from the base of the robot outward.</p>
+
+    <div class="prose">
+      <h2>A pose in one matrix</h2>
+      <p>A rigid pose is a rotation <math><mi>R</mi></math> and a translation <math><mi>p</mi></math>. Packing both into one 4 × 4 matrix lets a single multiplication move a point:</p>
+      <math display="block"><mi>T</mi><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><mi>R</mi></mtd><mtd><mi>p</mi></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow><mspace width="2em" /><mrow><mo>[</mo><mtable><mtr><mtd><msup><mi>x</mi><mo>′</mo></msup></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow><mo>=</mo><mi>T</mi><mrow><mo>[</mo><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow></math>
+      <p>The extra 1 at the end of the point is what lets the translation ride along in the same product. Poses then compose by multiplication. If <math><msub><mi>T</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub></math> is frame <math><mi>b</mi></math> seen from frame <math><mi>a</mi></math>, then</p>
+      <math display="block"><msub><mi>T</mi><mrow><mi>a</mi><mi>c</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub><msub><mi>T</mi><mrow><mi>b</mi><mi>c</mi></mrow></msub><mspace width="2em" /><msup><mi>T</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msup><mi>R</mi><mi>T</mi></msup></mtd><mtd><mo>−</mo><msup><mi>R</mi><mi>T</mi></msup><mi>p</mi></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow></math>
+      <p>Because <math><mi>R</mi></math> is orthonormal, its inverse is just its transpose, so inverting a pose never needs a general matrix inverse.</p>
+
+      <h2>Rotation about an axis</h2>
+      <p>A revolute joint turns by an angle <math><mi>θ</mi></math> about a unit axis <math><mi>k</mi></math>. Rodrigues' formula gives the rotation directly:</p>
+      <math display="block"><mi>R</mi><mo>=</mo><mi>I</mi><mo>+</mo><mi>sin</mi><mi>θ</mi><mspace width="0.2em" /><mi>K</mi><mo>+</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>cos</mi><mi>θ</mi><mo>)</mo><msup><mi>K</mi><mn>2</mn></msup></math>
+      <p>where <math><mi>K</mi></math> is the cross-product matrix of <math><mi>k</mi></math>, so <math><mi>K</mi><mi>v</mi><mo>=</mo><mi>k</mi><mo>×</mo><mi>v</mi></math>. The same formula works for any axis, not only <math><mi>x</mi></math>, <math><mi>y</mi></math> and <math><mi>z</mi></math>.</p>
+
+      <h2>A joint is two transforms</h2>
+      <p>Every joint has a fixed part and a moving part. The fixed origin says where the joint sits on its parent link. The motion depends on the joint value <math><mi>q</mi></math>:</p>
+      <ul>
+        <li><strong>Revolute:</strong> rotate by <math><mi>q</mi></math> about the axis, within limits. <strong>Continuous</strong> is the same with no limits.</li>
+        <li><strong>Prismatic:</strong> slide by <math><mi>q</mi></math> along the axis.</li>
+        <li><strong>Fixed:</strong> no motion at all.</li>
+      </ul>
+      <math display="block"><msub><mi>T</mi><mtext>child</mtext></msub><mo>=</mo><msub><mi>T</mi><mtext>parent</mtext></msub><mspace width="0.2em" /><msub><mi>T</mi><mtext>origin</mtext></msub><mspace width="0.2em" /><msub><mi>T</mi><mtext>motion</mtext></msub><mo>(</mo><mi>q</mi><mo>)</mo></math>
+
+      <h2>A robot is a tree</h2>
+      <p>A URDF file describes a robot as links joined by joints. Every link except the root has exactly one parent joint, so the robot forms a tree. A gripper with two fingers is where the tree branches.</p>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 960 200" role="img" aria-label="A kinematic tree: base link, waist joint, shoulder link, shoulder joint, upper arm, elbow joint, forearm, wrist joint, gripper, which branches into a left and a right finger.">
+        <defs>
+          <marker id="arrow-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b655d" /></marker>
+        </defs>
+        <g fill="none" stroke="#6b655d" stroke-width="1.5" marker-end="url(#arrow-k)">
+          <path d="M120 100H168" />
+          <path d="M280 100H328" />
+          <path d="M440 100H488" />
+          <path d="M600 100H648" />
+          <path d="M760 100L818 62" />
+          <path d="M760 100L818 138" />
+        </g>
+        <g fill="#ffffff" stroke="#1c1a17" stroke-width="1.5">
+          <rect x="10" y="80" width="110" height="40" rx="8" fill="#f7f5f2" />
+          <rect x="170" y="80" width="110" height="40" rx="8" />
+          <rect x="330" y="80" width="110" height="40" rx="8" />
+          <rect x="490" y="80" width="110" height="40" rx="8" />
+          <rect x="650" y="80" width="110" height="40" rx="8" />
+          <rect x="820" y="30" width="130" height="40" rx="8" />
+          <rect x="820" y="130" width="130" height="40" rx="8" />
+        </g>
+        <g font-size="17" fill="#1c1a17" text-anchor="middle">
+          <text x="65" y="105">base</text>
+          <text x="225" y="105">shoulder</text>
+          <text x="385" y="105">upper arm</text>
+          <text x="545" y="105">forearm</text>
+          <text x="705" y="105">gripper</text>
+          <text x="885" y="55">left finger</text>
+          <text x="885" y="155">right finger</text>
+        </g>
+        <g font-size="15" fill="#b5470b" font-family="JetBrains Mono, monospace" text-anchor="middle">
+          <text x="145" y="150">waist</text>
+          <text x="305" y="150">shoulder</text>
+          <text x="465" y="150">elbow</text>
+          <text x="625" y="150">wrist</text>
+          <text x="785" y="190">fingers</text>
+        </g>
+      </svg>
+    </figure>
+    <p class="caption">Boxes are links and arrows are joints, named in brown. Each arrow multiplies in one <math><msub><mi>T</mi><mtext>origin</mtext></msub><msub><mi>T</mi><mtext>motion</mtext></msub><mo>(</mo><mi>q</mi><mo>)</mo></math>.</p>
+    <div class="prose">
+      <p>Forward kinematics is a walk over this tree from the root. Each link's world pose is its parent's world pose times its joint's two transforms. Every link is visited once, so the cost grows linearly with the number of links, and sibling branches reuse the pose they share.</p>
+
+      <h2>Frames when drawing</h2>
+      <p>Robots describe the world with <math><mi>z</mi></math> pointing up, and many graphics libraries, three.js included, use <math><mi>y</mi></math> up. One fixed rotation of −90° about <math><mi>x</mi></math> at the root converts every pose at once. Matrices sent to a renderer must also agree on order: a column-major array lists the first column first, so the translation sits in elements 12, 13 and 14.</p>
+    </div>
+
+    <aside class="tested">
+      <h2>Where this is tested</h2>
+      <p>In <a href="../../project3/">Project 3</a>, a runtime parses a 34-link, 18-joint URDF and publishes the world pose of every link, which a separate viewer draws without doing any kinematics of its own. <a href="../../project4/">Project 4</a> and <a href="../../project5/">Project 5</a> reuse the same forward kinematics.</p>
+    </aside>
+
+    <nav class="pager" aria-label="Previous and next step">
+      <a href="../../project2/"><span class="k">Previous</span><span class="v">Project 2: Pendularm</span></a>
+      <a class="next" href="../../project3/"><span class="k">Next</span><span class="v">Project 3: Forward kinematics</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Robot runtimes written from scratch, with demos recorded from the real code. Project specifications from the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>
