@@ -42,8 +42,8 @@
   --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --body: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-  --text: 40rem;
-  --wide: 68rem;
+  --wide: 52rem;
+  --text: var(--wide);
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
 }
 
@@ -55,7 +55,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 400 1.125rem/1.6 var(--body);
+  font: 400 1.1875rem/1.65 var(--body);
   font-kerning: normal;
   text-rendering: optimizeLegibility;
 }
@@ -107,7 +107,7 @@ math[display="block"] { margin: 1.25rem 0; overflow-x: auto; padding: 0.75rem 0;
 main { max-width: var(--wide); margin: 0 auto; padding: 3rem var(--gutter) 5rem; }
 .prose { max-width: var(--text); }
 
-.lead { font-size: 1.3125rem; line-height: 1.5; color: var(--ink); max-width: 36rem; margin-bottom: 2rem; }
+.lead { font-size: 1.375rem; line-height: 1.5; color: var(--ink); margin-bottom: 2rem; }
 .muted { color: var(--slate); }
 
 .facts { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 0 0 2.5rem; padding: 0; list-style: none; }
@@ -197,7 +197,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-.intro { max-width: 44rem; }
+.intro { max-width: var(--wide); }
 .intro h1 { font-size: clamp(2.5rem, 6.5vw, 4.5rem); }
 
 .route { margin: 2.5rem 0 3rem; }
@@ -258,3 +258,13 @@ details.data[open] summary { margin-bottom: 0.75rem; }
 .swatch-start { background: #1f68b0; }
 .swatch-goal { background: #2e8a4a; }
 .swatch-path { background: #f26b1d; height: 4px; }
+
+@media (max-width: 40rem) {
+  body { font-size: 1.125rem; }
+  .site-header nav { padding-bottom: 0.6rem; }
+  .site-header ol { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 0.35rem; scrollbar-width: none; gap: 1.1rem; }
+  .site-header ol::-webkit-scrollbar { display: none; }
+  .site-header ol a { white-space: nowrap; }
+  main { padding-top: 2rem; }
+  .route { margin: 1.5rem 0 2rem; }
+}
