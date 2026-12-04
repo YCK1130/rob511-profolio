@@ -27,16 +27,12 @@
   <main>
     <p class="where"><span class="kind">Concept 1 of 10</span><a href="../../#part-1">Part 1: Messages and search</a></p>
     <h1>Nodes that talk through messages</h1>
-    <p class="lead">A robot program is easier to build, test and replace when it is split into small programs that share nothing but messages. Every project on this site runs on one message system that I wrote from scratch. This page covers how it works, why it is shaped this way, and what broke along the way.</p>
+    <p class="lead">A robot program is easier to build, test and replace when it is split into small programs that share nothing but messages. Every project on this site runs on one message system that I wrote from scratch. Below is how it works, and what went wrong while I built it.</p>
 
     <div class="prose">
       <h2>Why split a robot into nodes</h2>
       <p>A node is a separate program with one job: publish a map, plan a path, simulate an arm, talk to a motor driver. Nodes never call each other's functions. They exchange messages through a broker, so each node only needs to know the names and shapes of the messages it uses.</p>
-      <ul>
-        <li><strong>A crash stays local.</strong> If the planner dies, the broker withdraws everything it owned, and the other nodes keep running.</li>
-        <li><strong>Any node can be swapped.</strong> In the last project, the simulated joint states are replaced by a real arm's, and the 3-D viewer does not change at all.</li>
-        <li><strong>Every node can be tested from outside.</strong> A test connects to the broker exactly the way a real client does.</li>
-      </ul>
+      <p>This pays off in practice. If the planner crashes, the broker removes everything it owned and the other nodes keep running. In the last project, the simulated joint states are swapped for a real arm's, and the 3-D viewer does not change at all. Tests also get an easy way in: they connect to the broker the same way a real client does.</p>
       <p>This is the model ROS uses. My broker speaks a small subset of the rosbridge protocol, so the vocabulary is the same: nodes, topics, services.</p>
 
       <h2>Two ways to talk</h2>
@@ -153,7 +149,7 @@
     </figure>
     <div class="prose">
       <p>Callers choose their own ids, so two callers can easily both use <code>"1"</code>. The broker therefore never passes a caller's id on. It mints its own id for each forwarded call, remembers which caller and which provider connection it belongs to, and puts the caller's id back on the reply.</p>
-      <p>Each forwarded call waits on its own thread, so a slow provider only holds up its own callers. If the provider is missing, times out or disconnects, the caller still gets a reply with its own id and <code>result: false</code>, never silence.</p>
+      <p>Each forwarded call waits on its own thread, so a slow provider only holds up its own callers. If the provider is missing, times out or disconnects, the caller still gets a reply with its own id and <code>result: false</code>.</p>
 
       <h2>Knowing when a node is gone</h2>
       <p>A closed socket is easy to notice. A node that hangs with its socket still open is not. So a node registers with a heartbeat timeout and sends a heartbeat every two thirds of that time. The broker checks every lease every 50 ms. When a lease runs out, the broker disconnects that node, tells its subscribers with a <code>node_disconnect</code> message that names the topics it published, and fails any call waiting on it at once instead of at its timeout.</p>

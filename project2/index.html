@@ -28,7 +28,7 @@
   <main>
     <p class="where"><span class="kind project">Project 2</span><a href="../#part-2">Part 2: Dynamics and control</a></p>
     <h1>Pendularm: an arm under gravity</h1>
-    <p class="lead">A simulated two-link arm swings freely under gravity. Then a PID controller catches it and holds it at a commanded pose. Each part of Part 2 shows up here as code, and each one can be checked with a number.</p>
+    <p class="lead">A simulated two-link arm swings freely under gravity. Then a PID controller catches it and holds it at a commanded pose. I checked each idea from Part 2 against a number from the runtime.</p>
 
     <aside class="builds-on">
       <h2>Ideas tested here</h2>
@@ -88,14 +88,17 @@
 
     <div class="prose">
       <h2>Did it work?</h2>
-      <p><strong>Dynamics.</strong> Once the PID run settles, the arm is still, so the controller's torque should equal the gravity term. My runtime reports 9.385 N·m on joint 1. Working out <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by hand at the target pose gives 9.380 N·m.</p>
-      <p><strong>Control.</strong> With PD only, the arm sags to 0.986 rad and stays there: the steady-state gap from the control page. Adding the integral term closes it, and the arm settles at 1.200 rad.</p>
-      <p><strong>Integration.</strong> The chart runs <code>/arm_sim/integration_step</code> on <math><mover><mi>x</mi><mo>¨</mo></mover><mo>=</mo><mo>−</mo><mi>sin</mi><mi>t</mi></math>, whose exact solution is <math><mi>x</mi><mo>=</mo><mi>sin</mi><mi>t</mi></math>, with a deliberately large step of 0.4 s.</p>
+      <h3>Dynamics</h3>
+      <p>Once the PID run settles, the arm is still, so the controller's torque should equal the gravity term. My runtime reports 9.385 N·m on joint 1. Working out <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by hand at the target pose gives 9.380 N·m.</p>
+      <h3>Control</h3>
+      <p>With PD only, the arm sags to 0.986 rad and stays there: the steady-state gap from the control page. Adding the integral term closes it, and the arm settles at 1.200 rad.</p>
+      <h3>Integration</h3>
+      <p>The chart runs <code>/arm_sim/integration_step</code> on <math><mover><mi>x</mi><mo>¨</mo></mover><mo>=</mo><mo>−</mo><mi>sin</mi><mi>t</mi></math>, whose exact solution is <math><mi>x</mi><mo>=</mo><mi>sin</mi><mi>t</mi></math>, with a deliberately large step of 0.4 s.</p>
     </div>
 
     <figure>
       <div id="integrator-chart" class="chart"></div>
-      <figcaption class="caption">Error against the exact solution, log scale. With the same step, RK4 stays around 10<sup>−4</sup> while Euler drifts past 1. That is why the live arm runs on RK4.</figcaption>
+      <figcaption class="caption">Error against the exact solution, log scale. With the same step, RK4 stays around 10<sup>−4</sup> while Euler drifts past 1. So the live arm uses RK4.</figcaption>
     </figure>
     <details class="data">
       <summary>Show the numbers</summary>

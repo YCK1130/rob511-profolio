@@ -73,8 +73,8 @@
     </div>
 
     <div class="prose">
-      <h2>Accuracy is not the only limit</h2>
-      <p>RK4 costs four force evaluations per step, but its error shrinks so much faster that it wins at equal cost. Accuracy is only half the story, though. Every explicit method has a largest stable step, and stiff dynamics shrink it. A controller with high gains is effectively a very stiff spring, so a step that is fine for a free swing can blow up once the controller turns on.</p>
+      <h2>Stability</h2>
+      <p>RK4 costs four force evaluations per step, but its error shrinks so much faster that it wins at equal cost. Every explicit method has a largest stable step, and stiff dynamics shrink it. A controller with high gains is effectively a very stiff spring, so a step that is fine for a free swing can blow up once the controller turns on.</p>
       <p>A simulator should let that instability happen in plain view rather than hide it, and should recover cleanly when it is reset.</p>
     </div>
 

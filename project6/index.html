@@ -99,7 +99,7 @@
     </section>
 
     <section class="algo">
-      <h3>A stop that really stops</h3>
+      <h3>Stopping the robot</h3>
       <p>A single zero-velocity command is not enough, because the robot's path controller keeps publishing its own commands. Stop ends the mission, replaces the controller's path with one waypoint at the current pose, and sends zero velocity five times, 50 ms apart.</p>
     </section>
 
@@ -142,7 +142,7 @@
     </figure>
 
     <section class="algo">
-      <h3>One source of truth for joint angles</h3>
+      <h3>Joint angles come from the arm</h3>
       <p>On the real arm, the runtime does not run its own joint servo. The arm publishes its joint states and the node relays them, so the 3-D view always shows where the real arm is rather than where it was told to go.</p>
     </section>
 
