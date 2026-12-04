@@ -122,7 +122,7 @@
       <p>Every project is a set of small programs, called nodes, that talk through one server using newline-delimited JSON over TCP. It follows the same shape as ROS: nodes publish and subscribe to topics, and they answer service calls.</p>
       <p>I wrote the runtimes in Rust without robotics libraries: the URDF reader, the linear algebra, the integrators and the planners are all my own code. Projects 1 to 4 also have Python versions that give the same answers as the Rust ones.</p>
       <p>The browser views are three.js pages that connect to the runtime through a WebSocket bridge. The demos on this site replay data recorded from those runtimes, so they run as plain static pages.</p>
-      <p>Each project ships with black-box tests that talk to the running server the same way the course autograder does.</p>
+      <p>Each project ships with black-box tests that talk to the running server from the outside, the same way any client would.</p>
     </div>
   </main>
 
