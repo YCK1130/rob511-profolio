@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Inverse kinematics · ROB 511 Portfolio</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script type="module" src="ik-demo.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Projects">
+      <a class="home" href="../">ROB 511 Portfolio</a>
+      <ol>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/" aria-current="page">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Inverse kinematics with the Jacobian</h1>
+    <p class="lead">Give the runtime a target for the gripper, and it finds joint angles that reach it. It does this one small step at a time, guided by the robot's Jacobian.</p>
+
+    <ul class="facts">
+      <li><span class="k">Language</span><span class="v">Rust and Python</span></li>
+      <li><span class="k">Robots</span><span class="v">Any URDF chain</span></li>
+      <li><span class="k">Methods</span><span class="v">Transpose, pseudoinverse, DLS</span></li>
+      <li><span class="k">Targets</span><span class="v">Position or full pose</span></li>
+    </ul>
+
+    <figure class="demo">
+      <div class="stage">
+        <canvas id="ik-canvas" width="480" height="480" aria-label="A three-link arm moving its gripper toward a cross-shaped target. The coloured trail shows the path of the gripper."></canvas>
+        <div id="ik-chart" class="chart"></div>
+      </div>
+      <div class="demo-bar">
+        <div class="tabs" role="group" aria-label="Choose a target">
+          <button type="button" class="quiet" data-scene="reach" aria-pressed="true">Reachable target</button>
+          <button type="button" class="quiet" data-scene="edge" aria-pressed="false">Out of reach</button>
+        </div>
+        <div class="tabs" role="group" aria-label="Choose a method">
+          <button type="button" class="quiet" data-method="dls" aria-pressed="true">Damped least squares</button>
+          <button type="button" class="quiet" data-method="transpose" aria-pressed="false">Transpose</button>
+          <button type="button" class="quiet" data-method="pinv" aria-pressed="false">Pseudoinverse</button>
+        </div>
+      </div>
+      <div class="demo-bar"><span id="ik-note" class="muted" aria-live="polite"></span></div>
+    </figure>
+    <p class="caption">Each run is 80 calls to my <code>/ik/solve_robot_step</code> service on a planar three-link arm (1 m, 0.8 m and 0.6 m), with step length 0.1. Damped least squares uses λ = 0.3. The second target sits 2.66 m away, beyond the arm's 2.4 m reach.</p>
+
+    <div class="prose">
+      <h2>What it does</h2>
+      <p>The runtime reads the robot from the parameter server as a URDF string, and picks up a new description within two seconds whenever one is set. It offers three services:</p>
+      <ul>
+        <li><code>/ik/robot_jacobian</code> returns the 6 × n Jacobian of any link for a given joint state.</li>
+        <li><code>/ik/solve_robot_step</code> takes one step toward a target pose.</li>
+        <li><code>/ik/solve_robot</code> repeats that step until the gripper is within tolerance, or reports honestly that it did not converge.</li>
+      </ul>
+      <p>Targets can be a position only, or a position with an orientation. Every reply says which version of the robot description it was computed for.</p>
+    </div>
+
+    <h2>Key ideas</h2>
+    <section class="algo">
+      <h3>Building the Jacobian from the chain</h3>
+      <p>The Jacobian says how fast the gripper moves when each joint turns. For a revolute joint with world axis <math><msub><mi>z</mi><mi>i</mi></msub></math> at position <math><msub><mi>p</mi><mi>i</mi></msub></math>, its column is</p>
+      <math display="block"><msub><mi>J</mi><mi>i</mi></msub><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub><mo>×</mo><mo>(</mo><msub><mi>p</mi><mtext>end</mtext></msub><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo>)</mo></mtd></mtr><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub></mtd></mtr></mtable><mo>]</mo></mrow></math>
+      <p>A prismatic joint contributes its axis to the linear part and nothing to the angular part. I walk the chain from the root to the chosen link once, reusing the forward kinematics from Project 3, and only joints on that chain get a column. A unit test checks every column against finite differences.</p>
+    </section>
+
+    <section class="algo">
+      <h3>Three ways to turn an error into a step</h3>
+      <p>Let <math><mi>e</mi></math> be the error between the target and the gripper, and <math><mi>α</mi></math> the step length.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th>Step</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr><td>Transpose</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><mi>e</mi></math></td><td>Cheap and always bounded, but slow near the end.</td></tr>
+            <tr><td>Pseudoinverse</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><msup><mrow><mo>(</mo><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>e</mi></math></td><td>Fast and direct, but blows up near a singularity.</td></tr>
+            <tr><td>Damped least squares</td><td><math><mi>Δ</mi><mi>q</mi><mo>=</mo><mi>α</mi><msup><mi>J</mi><mi>T</mi></msup><msup><mrow><mo>(</mo><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>e</mi></math></td><td>Nearly as fast, and the damping keeps every step bounded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>When the arm is stretched straight, <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup></math> loses rank and one of its eigenvalues goes to zero. The plain pseudoinverse divides by that tiny number, which is the thrashing you see in the out-of-reach demo. Adding <math><msup><mi>λ</mi><mn>2</mn></msup></math> lifts every eigenvalue, so the step stays small.</p>
+    </section>
+
+    <section class="algo">
+      <h3>Solving the system without a library</h3>
+      <p>I solve with <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mi>I</mi></math> through a symmetric eigen-decomposition using Jacobi rotations. Eigenvalues below a small fraction of the largest are dropped, so λ = 0 gives the true pseudoinverse instead of a division by zero. For full-pose targets, the orientation error is the rotation vector of <math><msub><mi>R</mi><mtext>target</mtext></msub><msubsup><mi>R</mi><mtext>end</mtext><mi>T</mi></msubsup></math>, which joins the position error as a six-element vector.</p>
+    </section>
+
+    <div class="prose">
+      <h2>Testing</h2>
+      <p>The same black-box tests run against both the Rust and the Python runtime, including a full Fetch robot description. A separate harness runs the two runtimes side by side and checks that their answers agree to 1e-9. The only differences are in solves that never converge, where tiny rounding grows into a different path, and in the wording of XML errors.</p>
+    </div>
+
+    <nav class="pager" aria-label="Other projects">
+      <a href="../project3/"><span class="k">Previous</span><span class="v">Forward kinematics</span></a>
+      <a class="next" href="../project5/"><span class="k">Next</span><span class="v">Motion planning</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Course projects for ROB 511, following the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

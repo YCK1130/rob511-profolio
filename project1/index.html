@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Path planning · ROB 511 Portfolio</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script type="module" src="astar-demo.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Projects">
+      <a class="home" href="../">ROB 511 Portfolio</a>
+      <ol>
+        <li><a href="../project1/" aria-current="page">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Path planning with A*</h1>
+    <p class="lead">A planner node finds the shortest path across an occupancy grid. It runs behind a small publish-subscribe server that speaks a rosbridge-style JSON protocol.</p>
+
+    <ul class="facts">
+      <li><span class="k">Language</span><span class="v">Rust</span></li>
+      <li><span class="k">Cells expanded by A*</span><span class="v">515</span></li>
+      <li><span class="k">Cells expanded by BFS</span><span class="v">995</span></li>
+      <li><span class="k">Shortest path</span><span class="v">85 moves</span></li>
+    </ul>
+
+    <figure class="demo">
+      <canvas id="astar-canvas" width="960" height="560" aria-label="A grid map with walls. Cells fill in orange as A* expands them, then the shortest path is drawn from the start at the lower left to the goal at the upper right."></canvas>
+      <div class="demo-bar">
+        <button id="astar-replay" type="button">Replay</button>
+        <label for="astar-scrub" class="muted">Step</label>
+        <input id="astar-scrub" type="range" min="0" max="600" value="0" />
+        <span class="spacer"></span>
+        <span id="astar-count" class="muted" aria-live="polite"></span>
+      </div>
+    </figure>
+    <p class="caption">This is a recording of my planner's own <code>/plan_path_explore</code> service. The cells fill in the order the runtime expanded them, then the returned path is drawn. The black dot is the start and the brown dot is the goal.</p>
+
+    <div class="prose">
+      <h2>What it does</h2>
+      <p>A map node publishes an occupancy grid on <code>/map</code>. Each cell holds a value from 0 to 100, and cells below 50 are free. A client calls <code>/plan_path</code> with a start pose and a goal pose in world coordinates. The planner turns both into cells, searches the grid, and returns the path as a list of poses at cell centres.</p>
+      <p>If the goal lands in a wall, the planner moves it to the nearest free cell within the requested tolerance. If the start or goal is outside the map or blocked, it rejects the request with a clear message instead of guessing.</p>
+    </div>
+
+    <h2>How it is built</h2>
+    <figure class="diagram">
+      <svg viewBox="0 0 960 220" role="img" aria-label="publish_map publishes /map through the server to the planner node. A client calls /plan_path through the server and gets a path back. The heap node offers /heapify and /heap_sort.">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b655d" /></marker>
+        </defs>
+        <g fill="none" stroke="#6b655d" stroke-width="1.5" marker-end="url(#arrow)">
+          <path d="M190 60H368" />
+          <path d="M190 160H368" />
+          <path d="M592 60H770" />
+          <path d="M770 84H592" />
+          <path d="M592 160H770" />
+        </g>
+        <g fill="#ffffff" stroke="#1c1a17" stroke-width="1.5">
+          <rect x="20" y="34" width="170" height="52" rx="8" />
+          <rect x="20" y="134" width="170" height="52" rx="8" />
+          <rect x="370" y="34" width="220" height="152" rx="8" fill="#f7f5f2" stroke="#e4dfd8" />
+        </g>
+        <g fill="#ffffff" stroke="#f26b1d" stroke-width="2.5">
+          <rect x="772" y="34" width="170" height="64" rx="8" />
+          <rect x="772" y="134" width="170" height="52" rx="8" />
+        </g>
+        <g font-size="16" fill="#1c1a17" text-anchor="middle">
+          <text x="105" y="65">publish_map</text>
+          <text x="105" y="165">client</text>
+          <text x="480" y="105" font-weight="650">rosbridge_server</text>
+          <text x="480" y="128" fill="#6b655d" font-size="14">routes topics and services</text>
+          <text x="857" y="71">planner node (A*)</text>
+          <text x="857" y="165">heap node</text>
+        </g>
+        <g font-size="13" fill="#6b655d" font-family="JetBrains Mono, monospace" text-anchor="middle">
+          <text x="279" y="50">/map</text>
+          <text x="279" y="150">/plan_path</text>
+          <text x="681" y="50">/map, /plan_path</text>
+          <text x="681" y="108">path</text>
+          <text x="681" y="150">/heapify, /heap_sort</text>
+        </g>
+      </svg>
+    </figure>
+    <p class="caption">Nodes outlined in orange hold the search code I wrote. Every message passes through the server as one line of JSON over TCP.</p>
+
+    <h2>Key ideas</h2>
+    <section class="algo">
+      <h3>Cost so far plus an estimate</h3>
+      <p>A* always expands the open cell with the smallest</p>
+      <math display="block"><mi>f</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mi>g</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>+</mo><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo></math>
+      <p>where <math><mi>g</mi></math> is the number of moves from the start and <math><mi>h</mi></math> estimates the moves still needed. On a 4-connected grid with unit steps I use the Manhattan distance:</p>
+      <math display="block"><mi>h</mi><mo>(</mo><mi>n</mi><mo>)</mo><mo>=</mo><mo>|</mo><msub><mi>x</mi><mi>n</mi></msub><mo>−</mo><msub><mi>x</mi><mtext>goal</mtext></msub><mo>|</mo><mo>+</mo><mo>|</mo><msub><mi>y</mi><mi>n</mi></msub><mo>−</mo><msub><mi>y</mi><mtext>goal</mtext></msub><mo>|</mo></math>
+      <p>It never overestimates, so the first time the goal comes off the queue the path is the shortest one. On the map above, that focus cuts the work roughly in half compared with breadth-first search.</p>
+    </section>
+
+    <section class="algo">
+      <h3>A binary heap as the open set</h3>
+      <p>The open set is a min-heap keyed on <math><mi>f</mi></math>. When two cells tie, the one with the larger <math><mi>g</mi></math> comes first. That keeps the search diving toward the goal on open ground, where many cells share the same <math><mi>f</mi></math>.</p>
+      <p>Instead of updating a cell's priority in place, I push a new entry and skip stale ones when they come off the heap. A closed list makes sure each cell is expanded once. The same heap code also backs the <code>/heapify</code> and <code>/heap_sort</code> services.</p>
+    </section>
+
+    <section class="algo">
+      <h3>The server between the nodes</h3>
+      <p>The server is a small broker in the style of rosbridge. Nodes advertise topics and services, and the server forwards each <code>publish</code> to subscribers and each <code>call_service</code> to the node that offers it, matching replies by request id. Each connection reads whole lines with no fixed buffer size, so a large map arrives in one piece.</p>
+    </section>
+
+    <div class="prose">
+      <h2>Testing</h2>
+      <p>Unit tests compare A* path lengths against a breadth-first search on random grids and check that every returned path is connected, starts and ends in the right cells, and never enters a wall. Integration tests start the real server and nodes, then exercise service forwarding, bad requests, and a stress run of many concurrent calls.</p>
+    </div>
+
+    <nav class="pager" aria-label="Next project">
+      <a class="next" href="../project2/"><span class="k">Next</span><span class="v">Pendularm</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Course projects for ROB 511, following the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

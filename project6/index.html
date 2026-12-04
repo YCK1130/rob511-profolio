@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Real robots · ROB 511 Portfolio</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Projects">
+      <a class="home" href="../">ROB 511 Portfolio</a>
+      <ol>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/" aria-current="page">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Driving real robots</h1>
+    <p class="lead">The forward kinematics runtime from Project 3 gains one extra node per robot. That node connects to a real MBot Omni or a real Trossen RX200 arm, and the browser drives the robot through the runtime.</p>
+
+    <ul class="facts">
+      <li><span class="k">Language</span><span class="v">Rust</span></li>
+      <li><span class="k">Mobile robot</span><span class="v">MBot Omni over MBot Bridge</span></li>
+      <li><span class="k">Arm</span><span class="v">RX200 over rosbridge</span></li>
+      <li><span class="k">Robot address</span><span class="v">Set from the page</span></li>
+    </ul>
+
+    <div class="prose">
+      <p>Both extra nodes read the robot's address from one runtime parameter, <code>external_robot</code>, which the page sets from a host and port form. Neither node changes the Project 3 contract: <code>make run</code> still starts only the graded nodes, and the robot connection is added on top.</p>
+    </div>
+
+    <h2>MBot Omni: click a goal, watch it drive</h2>
+    <figure class="demo">
+      <div class="placeholder"><p>Video of the MBot Omni navigating coming soon</p></div>
+    </figure>
+    <p class="caption">The page shows the robot's SLAM map and pose. Clicking a free cell sets a goal, the runtime plans a path, and the robot drives it one waypoint at a time.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 960 200" role="img" aria-label="The browser talks to the runtime. The runtime's mbot_bridge_client node reads SLAM_POSE and SLAM_MAP from the MBot and sends CONTROLLER_PATH and velocity commands back.">
+        <defs>
+          <marker id="arrow-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b655d" /></marker>
+        </defs>
+        <g fill="none" stroke="#6b655d" stroke-width="1.5" marker-end="url(#arrow-m)">
+          <path d="M190 80H318" />
+          <path d="M318 120H190" />
+          <path d="M642 80H770" />
+          <path d="M770 120H642" />
+        </g>
+        <rect x="20" y="50" width="170" height="100" rx="8" fill="#ffffff" stroke="#1c1a17" stroke-width="1.5" />
+        <rect x="320" y="30" width="320" height="140" rx="8" fill="#f7f5f2" stroke="#e4dfd8" stroke-width="1.5" />
+        <rect x="350" y="96" width="260" height="52" rx="8" fill="#ffffff" stroke="#f26b1d" stroke-width="2.5" />
+        <rect x="772" y="50" width="170" height="100" rx="8" fill="#ffffff" stroke="#1c1a17" stroke-width="1.5" />
+        <g font-size="16" fill="#1c1a17" text-anchor="middle">
+          <text x="105" y="96">Browser</text>
+          <text x="105" y="118" font-size="13" fill="#6b655d">map, goal, path</text>
+          <text x="480" y="62" font-weight="650">FK runtime</text>
+          <text x="480" y="127">mbot_bridge_client</text>
+          <text x="857" y="96">MBot Omni</text>
+          <text x="857" y="118" font-size="13" fill="#6b655d">ws, port 5005</text>
+        </g>
+        <g font-size="12.5" fill="#6b655d" font-family="JetBrains Mono, monospace" text-anchor="middle">
+          <text x="254" y="70">/mbot/*</text>
+          <text x="254" y="140">/xform_world</text>
+          <text x="706" y="70">CONTROLLER_PATH</text>
+          <text x="706" y="140">SLAM_POSE, MAP</text>
+        </g>
+      </svg>
+    </figure>
+
+    <section class="algo">
+      <h3>Planning on the robot's own map</h3>
+      <p>The node reads a fresh SLAM map and decodes it from base64. Occupied cells are grown by a clearance distance, 0.15 m by default, so the path keeps the robot's body away from walls. A* then searches the free cells with eight neighbours, and the result is shortened wherever two waypoints can see each other in a straight line.</p>
+    </section>
+
+    <section class="algo">
+      <h3>Sending one waypoint at a time</h3>
+      <p>In the default stepwise mode, the robot only ever receives its current pose and the next waypoint. The node polls the SLAM pose at 5 Hz and sends the next waypoint once the robot is within the arrival tolerance. A waypoint not reached within 30 s fails the mission and holds the robot in place. Before a path is sent at all, every waypoint is checked against the map.</p>
+    </section>
+
+    <section class="algo">
+      <h3>A stop that really stops</h3>
+      <p>A single zero-velocity command is not enough, because the robot's path controller keeps publishing its own commands. Stop ends the mission, replaces the controller's path with one waypoint at the current pose, and sends zero velocity five times, 50 ms apart.</p>
+    </section>
+
+    <h2>RX200 arm: drag the gripper, the real arm follows</h2>
+    <figure class="demo">
+      <div class="placeholder"><p>Video of the RX200 arm following the page coming soon</p></div>
+    </figure>
+    <p class="caption">The real arm becomes the runtime's source of joint states. Dragging the gripper in the page, moving a slider, or running a saved choreography all send the same <code>/joint_trajectory</code> messages to the arm.</p>
+
+    <figure class="diagram">
+      <svg viewBox="0 0 960 200" role="img" aria-label="The browser sends joint trajectories to the runtime. The runtime's rosbridge_robot_client node forwards them to the arm as joint group commands and reads the arm's joint states back.">
+        <defs>
+          <marker id="arrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b655d" /></marker>
+        </defs>
+        <g fill="none" stroke="#6b655d" stroke-width="1.5" marker-end="url(#arrow-a)">
+          <path d="M190 80H318" />
+          <path d="M318 120H190" />
+          <path d="M642 80H770" />
+          <path d="M770 120H642" />
+        </g>
+        <rect x="20" y="50" width="170" height="100" rx="8" fill="#ffffff" stroke="#1c1a17" stroke-width="1.5" />
+        <rect x="320" y="30" width="320" height="140" rx="8" fill="#f7f5f2" stroke="#e4dfd8" stroke-width="1.5" />
+        <rect x="350" y="96" width="260" height="52" rx="8" fill="#ffffff" stroke="#f26b1d" stroke-width="2.5" />
+        <rect x="772" y="50" width="170" height="100" rx="8" fill="#ffffff" stroke="#1c1a17" stroke-width="1.5" />
+        <g font-size="16" fill="#1c1a17" text-anchor="middle">
+          <text x="105" y="96">Browser</text>
+          <text x="105" y="118" font-size="13" fill="#6b655d">drag, sliders, dance</text>
+          <text x="480" y="62" font-weight="650">FK runtime</text>
+          <text x="480" y="127">rosbridge_robot_client</text>
+          <text x="857" y="96">RX200</text>
+          <text x="857" y="118" font-size="13" fill="#6b655d">ws, port 9090</text>
+        </g>
+        <g font-size="12.5" fill="#6b655d" font-family="JetBrains Mono, monospace" text-anchor="middle">
+          <text x="254" y="70">/joint_trajectory</text>
+          <text x="254" y="140">/xform_world</text>
+          <text x="706" y="70">joint_group</text>
+          <text x="706" y="140">/rx200/joint_states</text>
+        </g>
+      </svg>
+    </figure>
+
+    <section class="algo">
+      <h3>One source of truth for joint angles</h3>
+      <p>On the real arm the runtime does not run its own joint servo. The arm publishes its joint states, and the node relays them, so the 3-D view always shows where the real arm is rather than where it was told to go.</p>
+    </section>
+
+    <section class="algo">
+      <h3>Turning trajectories into safe commands</h3>
+      <p>Each trajectory's targets are merged into the arm goal, clamped to the URDF joint limits, and sent at most ten times a second as one group command. Joints a message leaves out keep their last goal. Nothing is sent until the arm has reported its joint states, so the first command can never jump from a made-up pose.</p>
+      <p>The page solves position-only IK for typed or dragged gripper targets and refuses any target it cannot reach within 5 mm. Torque off needs a second press within 3 s, since the arm will drop.</p>
+    </section>
+
+    <div class="prose">
+      <h2>Testing without a robot</h2>
+      <p>Each node has an end-to-end test that runs the real runtime against a fake robot server: a fake MBot Bridge for the mobile robot and a fake rosbridge for the arm. The WebSocket client and base64 decoder are written from scratch, so the runtime still builds offline.</p>
+    </div>
+
+    <nav class="pager" aria-label="Other projects">
+      <a href="../project5/"><span class="k">Previous</span><span class="v">Motion planning</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Course projects for ROB 511, following the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

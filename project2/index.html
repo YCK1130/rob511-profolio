@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Pendularm · ROB 511 Portfolio</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script type="module" src="pendulum-demo.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Projects">
+      <a class="home" href="../">ROB 511 Portfolio</a>
+      <ol>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/" aria-current="page">Pendularm</a></li>
+        <li><a href="../project3/">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Pendularm: an arm under gravity</h1>
+    <p class="lead">A simulated two-link arm swings freely under gravity. A PID controller then catches it and holds it at a commanded pose.</p>
+
+    <ul class="facts">
+      <li><span class="k">Language</span><span class="v">Rust</span></li>
+      <li><span class="k">Dynamics</span><span class="v">n-link Lagrangian</span></li>
+      <li><span class="k">Integrators</span><span class="v">Euler, midpoint, Verlet, RK4</span></li>
+      <li><span class="k">Control</span><span class="v">PID per joint</span></li>
+    </ul>
+
+    <figure class="demo">
+      <div class="stage">
+        <canvas id="arm-canvas" width="480" height="480" aria-label="The two-link arm, drawn from the recorded joint angles. In the controlled runs the dashed outline is the target pose."></canvas>
+        <div id="arm-chart" class="chart"></div>
+      </div>
+      <div class="demo-bar">
+        <div class="tabs" role="group" aria-label="Choose a run">
+          <button type="button" class="quiet" data-run="freeSwing" aria-pressed="true">Free swing</button>
+          <button type="button" class="quiet" data-run="pdOnly" aria-pressed="false">PD only</button>
+          <button type="button" class="quiet" data-run="pid" aria-pressed="false">PID</button>
+        </div>
+        <span id="arm-note" class="muted" aria-live="polite"></span>
+      </div>
+    </figure>
+    <p class="caption">Each run is six seconds of <code>/joint_states</code> recorded from my runtime with the RK4 integrator at a 1 ms step. Both links are 1 m long and weigh 1 kg. The gains are the same in both controlled runs except for the integral term. Dashed lines mark the target pose.</p>
+
+    <div class="prose">
+      <h2>What it does</h2>
+      <p>The simulator node integrates the arm's equations of motion and publishes <code>/joint_states</code> at 60 Hz. A client sends a target pose on <code>/joint_trajectory</code>, and the PID controller turns the error into joint torques. Services switch the integrator and timestep, change masses, lengths and gravity, pause or reset the simulation, and tune the gains while it runs.</p>
+      <p>The same runtime also answers inverse kinematics requests for two- and three-link arms, both as a plain service and as a long-running action with feedback and cancellation.</p>
+    </div>
+
+    <h2>Key ideas</h2>
+    <section class="algo">
+      <h3>Dynamics from the Lagrangian, for any number of links</h3>
+      <p>Each link is a uniform rod. Instead of writing separate formulas for two and three links, I derive one general form of the manipulator equation:</p>
+      <math display="block"><mi>M</mi><mo>(</mo><mi>q</mi><mo>)</mo><mover><mi>q</mi><mo>¨</mo></mover><mo>+</mo><mi>C</mi><mo>(</mo><mi>q</mi><mo>,</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>+</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo><mo>=</mo><mi>τ</mi></math>
+      <p>The mass matrix <math><mi>M</mi></math> and gravity term <math><mi>G</mi></math> come from summing each rod's kinetic and potential energy. The Coriolis term comes from the derivatives of <math><mi>M</mi></math>, taken numerically, and the simulator solves for the joint accelerations with Gauss-Jordan elimination and partial pivoting at every step.</p>
+      <p>A good check: once the PID run settles, the controller's torque should equal the gravity load. My runtime reports 9.385 N·m on joint 1. Computing <math><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo></math> by hand at the target pose gives 9.380 N·m.</p>
+    </section>
+
+    <section class="algo">
+      <h3>Why the integral term matters</h3>
+      <p>For each joint the controller computes</p>
+      <math display="block"><mi>τ</mi><mo>=</mo><msub><mi>K</mi><mi>p</mi></msub><mi>e</mi><mo>+</mo><msub><mi>K</mi><mi>i</mi></msub><mo>∫</mo><mi>e</mi><mspace width="0.17em" /><mi>d</mi><mi>t</mi><mo>+</mo><msub><mi>K</mi><mi>d</mi></msub><mover><mi>e</mi><mo>˙</mo></mover></math>
+      <p>Gravity is a constant load, so a PD controller only holds the arm where the position error is large enough to make that torque. That is the gap you can see in the PD run. The integral term grows until it supplies the torque on its own, and the error goes to zero. The integral is clamped to stop windup, and it resets when the controller is re-enabled or the arm is reset.</p>
+      <p>The derivative term uses the commanded velocity minus the measured velocity rather than differencing the position error, so it stays smooth.</p>
+    </section>
+
+    <section class="algo">
+      <h3>Choosing an integrator</h3>
+      <p>All four methods advance <math><mo>(</mo><mi>q</mi><mo>,</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo></math> by one step, and each evaluates the forces at the right fraction of the step: <math><mi>t</mi></math>, <math><mi>t</mi><mo>+</mo><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac></math> or <math><mi>t</mi><mo>+</mo><mi>Δ</mi><mi>t</mi></math>. The chart runs my <code>/arm_sim/integration_step</code> service on a test problem with a known answer, <math><mover><mi>x</mi><mo>¨</mo></mover><mo>=</mo><mo>−</mo><mi>sin</mi><mi>t</mi></math>, whose exact solution is <math><mi>x</mi><mo>=</mo><mi>sin</mi><mi>t</mi></math>, with a deliberately large step of 0.4 s.</p>
+    </section>
+
+    <figure>
+      <div id="integrator-chart" class="chart"></div>
+      <figcaption class="caption">Error against the exact solution, log scale. With the same step, RK4 stays around 10<sup>−4</sup> while Euler drifts past 1. That is why the live arm runs on RK4.</figcaption>
+    </figure>
+    <details class="data">
+      <summary>Show the numbers</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>t (s)</th><th class="num">Exact</th><th class="num">RK4</th><th class="num">Verlet</th><th class="num">Midpoint</th><th class="num">Euler</th></tr></thead>
+          <tbody id="integrator-table"></tbody>
+        </table>
+      </div>
+    </details>
+
+    <div class="prose">
+      <h2>Engineering notes</h2>
+      <ul>
+        <li>A too-large timestep with aggressive gains is supposed to go unstable. The runtime lets it happen: a diverged arm keeps publishing its state, and a reset brings it back without restarting anything.</li>
+        <li>The function in <code>integration_step</code> is a small expression language with its own parser for <code>+ − * / ^</code>, unary minus, parentheses and seven named functions. Malformed input is rejected with a message, not a crash.</li>
+        <li>A Python port gives the same answers to the last bit. A test harness runs both runtimes side by side and compares every reply byte for byte.</li>
+        <li>I also wrote a browser visualizer that connects to the live runtime, plus an extra service for pushing the arm with an impulse so you can see the controller recover.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" aria-label="Other projects">
+      <a href="../project1/"><span class="k">Previous</span><span class="v">Path planning</span></a>
+      <a class="next" href="../project3/"><span class="k">Next</span><span class="v">Forward kinematics</span></a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div><p>Course projects for ROB 511, following the <a href="https://autorob.org/">AutoRob</a> curriculum.</p></div>
+  </footer>
+</body>
+</html>

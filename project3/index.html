@@ -3,27 +3,51 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
-  <title>Project 3 — Forward Kinematics · ROB 511</title>
+  <title>Forward kinematics · ROB 511 Portfolio</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
+  <header class="site-header">
+    <nav aria-label="Projects">
+      <a class="home" href="../">ROB 511 Portfolio</a>
+      <ol>
+        <li><a href="../project1/">Path planning</a></li>
+        <li><a href="../project2/">Pendularm</a></li>
+        <li><a href="../project3/" aria-current="page">Forward kinematics</a></li>
+        <li><a href="../project4/">Inverse kinematics</a></li>
+        <li><a href="../project5/">Motion planning</a></li>
+        <li><a href="../project6/">Real robots</a></li>
+      </ol>
+    </nav>
+  </header>
+
   <main>
-    <a class="back" href="../">← ROB 511 Portfolio</a>
-    <h1>Project 3 — Forward Kinematics</h1>
+    <h1>Forward kinematics: two arms dancing</h1>
     <p class="lead">A forward kinematics runtime, written in Rust, drives two robot arms through a finite-state-machine choreography set to music.</p>
 
-    <video controls preload="metadata" poster="poster.jpg" playsinline>
+    <ul class="facts">
+      <li><span class="k">Language</span><span class="v">Rust and Python</span></li>
+      <li><span class="k">Robot</span><span class="v">34 links, 18 joints</span></li>
+      <li><span class="k">Joint states</span><span class="v">30 Hz</span></li>
+      <li><span class="k">Viewer</span><span class="v">three.js</span></li>
+    </ul>
+
+    <figure class="demo">
+      <video controls preload="metadata" poster="poster.jpg" playsinline>
       <source src="demo.mp4" type="video/mp4" />
       Your browser cannot play this video. <a href="demo.mp4">Download it</a> instead.
     </video>
+      <div class="demo-bar">
+        <a class="button" href="live/">Watch it live in your browser</a>
+        <span class="muted">The live version replays recorded link poses with three.js. Click it to turn the sound on.</span>
+      </div>
+    </figure>
     <p class="caption">Two ViperX 300 S arms performing the choreography. Every link pose comes from the runtime's <code>/xform_world</code> topic.</p>
 
-    <a class="live" href="live/">See it live in your browser →</a>
-    <p class="caption">The live version replays the runtime's recorded link poses with three.js. Click anywhere on it to turn the sound on.</p>
-
+    <div class="prose">
     <h2>The robot</h2>
     <p>The robot is a two-arm setup in the style of ALOHA: two Trossen ViperX 300 S arms mounted side by side at the back of a table, both facing forward like a person's two arms. Each arm has six revolute joints (waist, shoulder, elbow, forearm roll, wrist angle, wrist rotate) and a gripper with two prismatic fingers.</p>
     <p>I wrote the description as plain URDF, transcribing each arm's links, joint origins, axes, limits, and visual meshes from Trossen's published <code>vx300s</code> description. The result has 34 links and 18 movable joints. My runtime parses it from scratch, without a URDF or kinematics library.</p>
@@ -46,11 +70,17 @@
       <li>For each link, the page loads the matrix with <code>Matrix4.fromArray</code> and places the link's STL mesh at its URDF visual origin. A single −90° rotation about X converts the robot's z-up frame to three.js's y-up frame.</li>
     </ul>
     <p>The live version above uses the same drawing code. It replays link poses that I recorded from <code>/xform_world</code> while the runtime ran the choreography, so it works as a static page.</p>
+    </div>
 
-    <footer>
-      ViperX 300 S description and meshes © Trossen Robotics, BSD 3-Clause.
-      Music: Rick Astley – Never Gonna Give You Up (Official Video), YouTube.
-    </footer>
+    <nav class="pager" aria-label="Other projects">
+      <a href="../project2/"><span class="k">Previous</span><span class="v">Pendularm</span></a>
+      <a class="next" href="../project4/"><span class="k">Next</span><span class="v">Inverse kinematics</span></a>
+    </nav>
   </main>
+
+  <footer class="site-footer">
+    <div><p>ViperX 300 S description and meshes © Trossen Robotics, BSD 3-Clause.
+      Music: Rick Astley – Never Gonna Give You Up (Official Video), YouTube.</p></div>
+  </footer>
 </body>
 </html>
