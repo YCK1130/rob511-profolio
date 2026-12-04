@@ -42,7 +42,7 @@
       <math display="block"><msub><mi>J</mi><mi>i</mi></msub><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub><mo>×</mo><mo>(</mo><msub><mi>p</mi><mtext>end</mtext></msub><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo>)</mo></mtd></mtr><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub></mtd></mtr></mtable><mo>]</mo></mrow><mspace width="2em" /><mtext>prismatic:</mtext><mspace width="0.5em" /><msub><mi>J</mi><mi>i</mi></msub><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>z</mi><mi>i</mi></msub></mtd></mtr><mtr><mtd><mn>0</mn></mtd></mtr></mtable><mo>]</mo></mrow></math>
       <p>When joint <math><mi>i</mi></math> turns, the gripper swings around that joint's axis. It moves at right angles to both the axis and the lever arm from the joint to the gripper. A sliding joint just moves it along the axis.</p>
 
-      <h2>One step at a time</h2>
+      <h2>Iterative steps</h2>
       <p>Let <math><mi>e</mi></math> be the error between the target and the gripper, and <math><mi>α</mi></math> a step length. Each method below solves <math><mi>J</mi><mi>Δ</mi><mi>q</mi><mo>≈</mo><mi>e</mi></math> in its own way. Then it applies <math><mi>Δ</mi><mi>q</mi></math>, recomputes the forward kinematics, and repeats until the error is within tolerance or the steps run out.</p>
     </div>
     <div class="table-wrap">
@@ -61,7 +61,7 @@
       <p>When the arm is stretched out straight, no joint motion can move the gripper further along the arm. <math><mi>J</mi></math> loses rank, and one eigenvalue of <math><mi>J</mi><msup><mi>J</mi><mi>T</mi></msup></math> goes to zero. The pseudoinverse divides by that eigenvalue. So a tiny error in that direction turns into a huge joint step.</p>
       <p>Damping adds <math><msup><mi>λ</mi><mn>2</mn></msup></math> to every eigenvalue. Far from a singularity, this barely changes the step. Near one, it caps the step at a sensible size. The cost is slightly slower convergence near the target. A larger <math><mi>λ</mi></math> is steadier but slower.</p>
 
-      <h2>Orientation as well as position</h2>
+      <h2>Orientation targets</h2>
       <p>For a full pose target, the gripper also has to turn to the right orientation. The rotation it still needs is <math><msub><mi>R</mi><mtext>target</mtext></msub><msubsup><mi>R</mi><mtext>end</mtext><mi>T</mi></msubsup></math>. I write it as a rotation vector, an axis scaled by an angle. That gives three elements that line up with the angular rows of <math><mi>J</mi></math>. I stack them under the position error to get the six-element <math><mi>e</mi></math>.</p>
     </div>
 

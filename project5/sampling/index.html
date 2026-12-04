@@ -32,14 +32,14 @@
     <p class="lead">A grid search like A* slows down exponentially as dimensions are added. Sampling planners skip the grid entirely and explore configuration space with random samples instead.</p>
 
     <div class="prose">
-      <h2>Why grids stop working</h2>
+      <h2>Why grids don't scale</h2>
       <p>Say I put 100 values on each joint. A two-joint arm then has 10,000 cells. A six-joint arm has 10<sup>12</sup>, which is far too many to store, let alone search. Most of those cells have nothing to do with a given start and goal anyway. A sampling planner only looks at the configurations it actually tries.</p>
 
       <h2>Rapidly-exploring random trees</h2>
       <p>An RRT grows a tree from the start. Each iteration, I pick a random configuration and find the tree vertex nearest to it. Then I take one step of fixed length from that vertex toward the sample. If the step is collision-free, its end becomes a new vertex.</p>
       <p>Random samples land most often in the biggest unexplored regions, so the tree gets pulled outward into open space. Wherever the tree is, it keeps reaching toward places it hasn't been. That's where the name "rapidly exploring" comes from.</p>
 
-      <h2>RRT-Connect: two trees that meet</h2>
+      <h2>RRT-Connect</h2>
       <p>RRT-Connect grows one tree from the start and another from the goal. One tree takes a single step toward a random sample. If that works, the other tree tries to reach the new vertex, taking as many steps as it can until it hits an obstacle. Then the two trees swap roles.</p>
     </div>
     <pre><code>repeat max_iterations times:

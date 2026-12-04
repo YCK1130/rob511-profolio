@@ -28,7 +28,7 @@
 
   <main>
     <p class="where"><span class="kind project">Project 6</span></p>
-    <h1>Driving real robots</h1>
+    <h1>Connecting the runtime to real robots</h1>
     <p class="lead">For the last step, I took the forward kinematics runtime from Project 3 and added one node per robot. That node talks to a real MBot Omni or a real Trossen RX200 arm, so I can drive the robot from the browser.</p>
 
     <aside class="builds-on">
@@ -52,7 +52,7 @@
       <p>Both nodes get the robot's address from a single parameter, <code>external_robot</code>, which you set from a host and port form on the page. Nothing in Project 3 had to change: <code>make run</code> still starts only the original nodes, and the robot connection sits on top.</p>
     </div>
 
-    <h2>MBot Omni: click a goal, watch it drive</h2>
+    <h2>MBot Omni mobile robot</h2>
     <figure class="demo">
       <div class="placeholder"><p>Video of the MBot Omni navigating coming soon</p></div>
     </figure>
@@ -105,7 +105,7 @@
       <p>Sending zero velocity once isn't enough, because the robot's path controller keeps sending its own commands. So Stop ends the mission first, replaces the controller's path with a single waypoint where the robot is, and then sends zero velocity five times, 50 ms apart.</p>
     </section>
 
-    <h2>RX200 arm: drag the gripper, the real arm follows</h2>
+    <h2>RX200 robot arm</h2>
     <figure class="demo">
       <div class="placeholder"><p>Video of the RX200 arm following the page coming soon</p></div>
     </figure>
@@ -149,7 +149,7 @@
     </section>
 
     <section class="algo">
-      <h3>Turning trajectories into safe commands</h3>
+      <h3>Sending safe commands to the arm</h3>
       <p>Incoming targets are merged into the arm's goal, clamped to the URDF joint limits, and sent as one group command at most ten times a second. Joints a message doesn't mention keep their last goal. Nothing goes out until the arm has reported its joint states, so the first command can't jump from a made-up pose.</p>
       <p>The page solves position-only IK when you type or drag a gripper target, and rejects anything it can't reach within 5 mm. Turning torque off takes a second press within 3 s, because the arm will drop.</p>
     </section>

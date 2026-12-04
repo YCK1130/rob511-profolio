@@ -29,7 +29,7 @@
 
   <main>
     <p class="where"><span class="kind project">Project 2</span></p>
-    <h1>Pendularm: an arm under gravity</h1>
+    <h1>Simulating and controlling a two-link arm</h1>
     <p class="lead">Here I simulate a two-link arm swinging under gravity, then let a PID controller catch it and hold it in place. Each idea from Part 2 ends up as a number I can check.</p>
 
     <aside class="builds-on">
@@ -78,7 +78,7 @@
     </section>
 
     <section class="algo">
-      <h3>Keeping the integral in check</h3>
+      <h3>Preventing integral windup</h3>
       <p>Each joint's integral is clamped to ±100 rad·s. If a joint has an effort limit and its output is already saturated in the direction the error pushes, I freeze the integral for that step. It also resets whenever the controller is switched on.</p>
       <p>The default gains are <math><msub><mi>K</mi><mi>p</mi></msub><mo>=</mo><mn>200</mn></math>, <math><msub><mi>K</mi><mi>i</mi></msub><mo>=</mo><mn>300</mn></math>, <math><msub><mi>K</mi><mi>d</mi></msub><mo>=</mo><mn>40</mn></math>. My first gains, 150, 80 and 30, held the arm, but after a move the integral took about 5 s to unwind, and the tip crept the last few centimetres. Raising <math><msub><mi>K</mi><mi>i</mi></msub></math> relative to <math><msub><mi>K</mi><mi>p</mi></msub></math> fixed it.</p>
     </section>

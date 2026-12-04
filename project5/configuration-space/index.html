@@ -32,15 +32,15 @@
     <p class="lead">An arm isn't a point, so planning its path around obstacles in the room gets awkward. If I plan in the space of its joint angles instead, the whole arm becomes a single point.</p>
 
     <div class="prose">
-      <h2>One point per pose</h2>
+      <h2>What configuration space is</h2>
       <p>A configuration <math><mi>q</mi></math> lists every joint value. For a robot that drives, it also includes the base position and heading. All the configurations together make up the configuration space, and it has one dimension per degree of freedom. A two-joint arm lives in a plane of (shoulder, elbow) angles. A six-joint arm lives in a six-dimensional space.</p>
       <p>I split the space in two. <math><msub><mi>C</mi><mtext>free</mtext></msub></math> holds the poses where nothing collides, and <math><msub><mi>C</mi><mtext>obs</mtext></msub></math> holds the rest. Now a collision-free motion is just a curve that stays in <math><msub><mi>C</mi><mtext>free</mtext></msub></math>. That means the methods for moving a point, like search and sampling, work directly.</p>
 
-      <h2>Obstacles change shape</h2>
+      <h2>Obstacles in configuration space</h2>
       <p>A round obstacle in the room doesn't stay round in configuration space. Each joint angle sweeps the links through an arc. So one sphere becomes a curved band of blocked angle combinations, and every obstacle near the base blocks a wide range of shoulder angles. The demo in <a href="../">Project 5</a> shows this side by side.</p>
       <p>Computing <math><msub><mi>C</mi><mtext>obs</mtext></msub></math> exactly gets impractical beyond two or three dimensions, so I never build it. The planner just asks a collision checker about one pose at a time.</p>
 
-      <h2>Testing one pose</h2>
+      <h2>Checking a single pose</h2>
       <p>To test a pose, I run forward kinematics to place every link. Then I test each link's shape against each obstacle. Simple bounding shapes keep this fast. Say a link is wrapped in a box and the obstacle is a sphere with centre <math><mi>c</mi></math> and radius <math><mi>r</mi></math>. I move the centre into the link's own frame, where the box lines up with the axes, and check it against the box grown by <math><mi>r</mi></math> on every side:</p>
       <math display="block"><msub><mtext>min</mtext><mi>i</mi></msub><mo>−</mo><mi>r</mi><mo>≤</mo><msub><mi>c</mi><mi>i</mi></msub><mo>≤</mo><msub><mtext>max</mtext><mi>i</mi></msub><mo>+</mo><mi>r</mi><mspace width="1em" /><mtext>for</mtext><mspace width="0.5em" /><mi>i</mi><mo>∈</mo><mo>{</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>}</mo></math>
     </div>
@@ -70,10 +70,10 @@
     <div class="prose">
       <p>Near the box's corners, the test can report a hit where the sphere actually misses. It can never miss a real hit, though. For planning that's the safe way to be wrong, because a path may be a little more cautious than needed, but it's never unsafe.</p>
 
-      <h2>Testing a motion</h2>
+      <h2>Checking a motion</h2>
       <p>A path is a list of poses, but the robot also passes through everything in between. In two dimensions I can test a straight segment exactly against a circle, using the point on the segment closest to the centre. In configuration space there's no such shortcut, so the checker tests poses at a fixed spacing along each move. The spacing has to be smaller than the thinnest obstacle. Otherwise the motion can tunnel straight through it.</p>
 
-      <h2>Angles wrap around</h2>
+      <h2>Wrapping angles</h2>
       <p>A joint with no limits, or the heading of a mobile base, comes back to where it started after a full turn. For those, I measure the distance between two angles the short way around, after wrapping the difference into <math><mo>(</mo><mo>−</mo><mi>π</mi><mo>,</mo><mi>π</mi><mo>]</mo></math>. A revolute joint with limits must never wrap, because the short way around might pass through angles it can't reach.</p>
     </div>
 
