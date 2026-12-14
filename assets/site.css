@@ -140,6 +140,14 @@ main { max-width: var(--wide); margin: 0 auto; padding: 3rem var(--gutter) 5rem;
 }
 .placeholder p { background: var(--paper); padding: 0.5rem 0.9rem; border-radius: 6px; margin: 0; }
 
+.showcase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.75rem 1.5rem; margin: 0 0 2rem; }
+.showcase-grid figure { margin: 0; }
+.showcase-grid .span { grid-column: 1 / -1; }
+.showcase-grid .demo { margin: 0; border: 1px solid var(--rule); }
+.showcase-grid video { background: var(--ink); }
+.showcase-grid figcaption { color: var(--slate); font-size: 0.95rem; line-height: 1.5; margin: 0.6rem 0 0; }
+.showcase-grid figcaption strong { color: var(--ink); font-weight: 600; }
+
 .button, button {
   font: 600 0.95rem/1 var(--body);
   display: inline-flex;

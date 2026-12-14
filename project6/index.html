@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="The same runtime driving a real MBot Omni and a real RX200 arm from the browser." />
   <title>Project 6: Real robots · Robotics from Scratch</title>
@@ -52,11 +52,26 @@
       <p>Both nodes get the robot's address from a single parameter, <code>external_robot</code>, which you set from a host and port form on the page. Nothing in Project 3 had to change: <code>make run</code> still starts only the original nodes, and the robot connection sits on top.</p>
     </div>
 
+    <section class="showcase" aria-labelledby="showcase-title">
+      <h2 id="showcase-title">On the real robots</h2>
+      <div class="showcase-grid">
+        <figure>
+          <div class="demo"><video src="../assets/project6/mbot.mp4" poster="../assets/project6/mbot-poster.jpg" width="1280" height="960" controls muted loop playsinline preload="metadata"></video></div>
+          <figcaption><strong>MBot Omni.</strong> I click a goal on the robot's SLAM map in the browser. The runtime plans around the walls, and the robot drives the path one waypoint at a time.</figcaption>
+        </figure>
+        <figure>
+          <div class="demo"><video src="../assets/project6/arm.mp4" poster="../assets/project6/arm-poster.jpg" width="1280" height="960" controls muted loop playsinline preload="metadata"></video></div>
+          <figcaption><strong>RX200 arm.</strong> I drag the gripper in the 3-D view on the laptop, and the real arm follows it from the joint trajectories the page sends.</figcaption>
+        </figure>
+        <figure class="span">
+          <div class="demo"><img src="../assets/project6/slam-map.png" width="1600" height="1064" alt="The MBot navigation page: the robot's SLAM map of the arena with the robot's pose, next to panels for the MBot Bridge connection, reading the map, and planning, sending or stopping a path." loading="lazy" /></div>
+          <figcaption>The navigation page connected to the MBot. The map is the robot's own 800 × 800 SLAM grid at 2.5 cm per cell, and the pose updates live while it drives.</figcaption>
+        </figure>
+      </div>
+    </section>
+
     <h2>MBot Omni mobile robot</h2>
-    <figure class="demo">
-      <div class="placeholder"><p>Video of the MBot Omni navigating coming soon</p></div>
-    </figure>
-    <p class="caption">The page shows the robot's SLAM map and its pose. Click a free cell to set a goal, and the runtime plans a path that the robot drives one waypoint at a time.</p>
+    <div class="prose"><p>The page shows the robot's SLAM map and its pose. Click a free cell to set a goal, and the runtime plans a path that the robot drives one waypoint at a time.</p></div>
 
     <figure class="diagram">
       <svg viewBox="0 0 960 200" role="img" aria-label="The browser talks to the runtime. The runtime's mbot_bridge_client node reads SLAM_POSE and SLAM_MAP from the MBot and sends CONTROLLER_PATH and velocity commands back.">
@@ -106,10 +121,7 @@
     </section>
 
     <h2>RX200 robot arm</h2>
-    <figure class="demo">
-      <div class="placeholder"><p>Video of the RX200 arm following the page coming soon</p></div>
-    </figure>
-    <p class="caption">Here the real arm is where the joint states come from. Dragging the gripper, moving a slider and playing a saved dance all send the same <code>/joint_trajectory</code> messages.</p>
+    <div class="prose"><p>Here the real arm is where the joint states come from. Dragging the gripper, moving a slider and playing a saved dance all send the same <code>/joint_trajectory</code> messages.</p></div>
 
     <figure class="diagram">
       <svg viewBox="0 0 960 200" role="img" aria-label="The browser sends joint trajectories to the runtime. The runtime's rosbridge_robot_client node forwards them to the arm as joint group commands and reads the arm's joint states back.">
@@ -156,7 +168,7 @@
 
     <div class="prose">
       <h2>Did it work?</h2>
-      <p>Before touching hardware, I tested each node end to end against a fake robot server: a fake MBot Bridge for the mobile robot and a fake rosbridge for the arm. I wrote the WebSocket client and base64 decoder myself, so the runtime still builds offline. The videos above will show the same code on the real robots.</p>
+      <p>Before touching hardware, I tested each node end to end against a fake robot server: a fake MBot Bridge for the mobile robot and a fake rosbridge for the arm. I wrote the WebSocket client and base64 decoder myself, so the runtime still builds offline. Then I ran the same code on the real robots, which is what the videos at the top of this page show.</p>
     </div>
 
     <nav class="pager" aria-label="Previous and next page">
