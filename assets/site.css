@@ -140,7 +140,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 3rem var(--gutter) 5rem;
 }
 .placeholder p { background: var(--paper); padding: 0.5rem 0.9rem; border-radius: 6px; margin: 0; }
 
-.showcase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.5rem 1.25rem; max-width: 40rem; margin: 0 0 2rem; }
+.showcase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.5rem 1.25rem; max-width: 40rem; margin: 0 auto 2rem; }
 .showcase-grid figure { margin: 0; }
 .showcase-grid .span { grid-column: 1 / -1; }
 .showcase-grid .demo { margin: 0; border: 1px solid var(--rule); }
